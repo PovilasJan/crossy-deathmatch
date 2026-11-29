@@ -51,6 +51,17 @@ public class Game
     private static readonly Dictionary<LaneType, LaneRespawn> Respawns =
         LaneFactories.ToDictionary(f => f.Key, f => f.Value.CreateRespawn());
 
+    // Chain of Responsibility: every ability request goes through these checks in order, and the first one that
+    // refuses it answers. Game is the client: it builds the chain and only ever talks to its first handler.
+    private static readonly IAbilityHandler AbilityChecks = CreateAbilityChecks();
+
+    // Proxy: Game asks for the leaderboard on every state it sends; the caching proxy stands in for the file.
+    private readonly IHighScores _highScores =
+        new CachedHighScores(new FileHighScores(Path.Combine(AppContext.BaseDirectory, "highscores.json")));
+
+    // Interpreter: this round's challenges, written as rules that are interpreted against each runner every tick.
+    private readonly Challenges _challenges = new();
+
     public Game(IHubContext<GameHub> hub, IConfiguration config)
     {
         _hub = hub;
@@ -62,6 +73,13 @@ public class Game
     }
 
     private static long Now => Environment.TickCount64;
+
+    private static IAbilityHandler CreateAbilityChecks()
+    {
+        var first = new RechargeCheck();
+        first.SetNext(new EnergyCheck()).SetNext(new TargetCheck()).SetNext(new SafeZoneCheck());
+        return first;
+    }
 
     private IEnumerable<Player> Runners => _state.Players.Where(p => !p.IsMastermind);
 
@@ -178,10 +196,8 @@ public class Game
 
             var lane = GetLane(laneIndex);
             var name = Rules.Name(ability);
-            string? error = null;
-            if (now < mastermind.ReadyAt[(int)ability]) error = $"{name} is recharging";
-            else if (mastermind.Energy < Rules.Cost(ability)) error = $"Not enough energy for {name}";
-            else if (!_abilityInvoker.Run(new UseAbilityCommand(ability, Abilities[ability], _state, lane, column, now))) error = $"{name} can't be used there";
+            var error = AbilityChecks.Handle(new AbilityRequest(mastermind, ability, lane, column, now));
+            if (error == null && !_abilityInvoker.Run(new UseAbilityCommand(ability, Abilities[ability], _state, lane, column, now))) error = $"{name} can't be used there";
             if (error != null)
             {
                 SendMessage(id, error);
@@ -255,7 +271,9 @@ public class Game
         _state.Result = null;
         _state.RainUntil = 0;
         _endsAt = now + _roundSeconds * 1000L;
+        _challenges.StartRound();
         Announce(mastermind != null ? $"{mastermind.Name} is the Mastermind!" : "The round has started!");
+        foreach (var challenge in _challenges.Active) Announce($"Challenge {challenge.Name} (+{challenge.Bonus}): {challenge.Text}");
         SendState();
     }
 
@@ -311,6 +329,13 @@ public class Game
                 runner.Coins++;
                 runner.Score += Rules.PointsPerCoin;
             }
+
+            var seconds = _roundSeconds - (int)((_endsAt - now) / 1000);
+            foreach (var challenge in _challenges.Check(runner, seconds))
+            {
+                runner.Score += challenge.Bonus;
+                Announce($"{runner.Name} completed {challenge.Name} (+{challenge.Bonus})");
+            }
         }
 
         foreach (var mastermind in _state.Players.Where(p => p.IsMastermind))
@@ -341,6 +366,10 @@ public class Game
         var lines = ranking.Select((r, i) => $"{i + 1}. {r.Name} - {r.Score} points{(r.Out ? " (out)" : "")}");
 
         _state.Result = winner + "\n" + string.Join("\n", lines);
+        foreach (var runner in runners.Where(r => r.Score > 0))
+        {
+            _highScores.Add(new HighScore { Name = runner.Name, Animal = runner.Animal, Score = runner.Score });
+        }
         _state.Playing = false;
         _state.Lanes.Clear();
         _state.Players.RemoveAll(p => p.Left);
@@ -490,6 +519,7 @@ public class Game
     private void SendState()
     {
         _state.Time = Now;
+        _state.HighScores = _highScores.GetBest();
         var json = JsonSerializer.Serialize(_state);
         foreach (var observer in _observers.Values)
         {

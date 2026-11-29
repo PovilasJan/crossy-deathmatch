@@ -103,6 +103,11 @@ public class LobbyPanel : FlowLayoutPanel
             lines.Add("When everyone is ready, the round starts and one random player becomes the Mastermind.");
         }
         if (state?.Result is { } result) lines.Add("\nLast round: " + result);
+        if (state is { HighScores.Count: > 0 })
+        {
+            lines.Add("\nAll-time best:");
+            lines.AddRange(state.HighScores.Take(5).Select((s, i) => $"{i + 1}. {s.Name} ({s.Animal}) - {s.Score} points"));
+        }
         lines.Add("");
         lines.AddRange(_client.Messages.TakeLast(6).Select(m => m.Text));
         _infoLabel.Text = string.Join("\n", lines);

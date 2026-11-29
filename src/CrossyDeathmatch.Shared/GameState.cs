@@ -10,4 +10,7 @@ public class GameState
     public string? Result { get; set; }
     public List<Player> Players { get; set; } = [];
     public List<Lane> Lanes { get; set; } = [];
+
+    /// <summary>The all-time leaderboard, best first.</summary>
+    public IReadOnlyList<HighScore> HighScores { get; set; } = [];
 }
