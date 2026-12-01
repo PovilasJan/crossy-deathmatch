@@ -11,6 +11,7 @@ public static class Rules
     public const int RespawnDelayMs = 1500;
     public const int InvulnerableMs = 2000;
     public const int PointsPerCoin = 5;
+    public const int Checkpoint = 20;
     public const int TrainWarningMs = 1500;
     public const int BoulderFallMs = 1000;
     public const int BoulderLifeMs = 8000;

@@ -40,4 +40,28 @@ public class Player
             MaxLane = Lane;
         }
     }
+
+    public ICoinMemento Save() => new CoinMemento(Coins, MaxLane);
+
+    public void Restore(ICoinMemento memento)
+    {
+        var saved = (CoinMemento)memento;
+        Score -= (Coins - saved.Coins) * Rules.PointsPerCoin;
+        Coins = saved.Coins;
+    }
+
+    private class CoinMemento : ICoinMemento
+    {
+        private readonly int _lane;
+
+        public CoinMemento(int coins, int lane)
+        {
+            Coins = coins;
+            _lane = lane;
+        }
+
+        public int Coins { get; }
+
+        public int GetLane() => _lane;
+    }
 }
