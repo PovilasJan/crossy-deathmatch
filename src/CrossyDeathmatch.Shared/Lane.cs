@@ -14,6 +14,7 @@ public class Lane
     public List<int> Trees { get; set; } = [];
     public List<int> Coins { get; set; } = [];
     public List<Obstacle> Obstacles { get; set; } = [];
+    public List<Pickup> Pickups { get; set; } = [];
     public long NextTrainAt { get; set; }
 
     [JsonIgnore]
