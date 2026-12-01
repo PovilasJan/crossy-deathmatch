@@ -339,6 +339,16 @@ public class Game
                 runner.Score += Rules.PointsPerCoin;
             }
 
+            var pickup = lane.Pickups.FirstOrDefault(p => p.X == runner.X);
+            if (pickup != null)
+            {
+                lane.Pickups.Remove(pickup);
+                pickup.Accept(new CollectVisitor(runner, now));
+                var describe = new DescribeVisitor(runner);
+                pickup.Accept(describe);
+                Announce(describe.Text);
+            }
+
             var seconds = _roundSeconds - (int)((_endsAt - now) / 1000);
             foreach (var challenge in _challenges.Check(runner, seconds))
             {
@@ -490,7 +500,21 @@ public class Game
         builder.BuildTrees();
         builder.BuildTraffic(now);
         builder.BuildCoins();
-        _state.Lanes.Add(builder.GetLane());
+        var lane = builder.GetLane();
+        AddPickup(lane);
+        _state.Lanes.Add(lane);
+    }
+
+    private void AddPickup(Lane lane)
+    {
+        if (lane.Type != LaneType.Grass || lane.Index < StartLanes || !Chance(Rules.PickupChance)) return;
+
+        var free = Enumerable.Range(0, Rules.GridWidth).Where(c => !lane.Trees.Contains(c) && !lane.Coins.Contains(c)).ToList();
+        if (free.Count == 0) return;
+
+        Pickup pickup = Random.Shared.Next(2) == 0 ? new Heart() : new Shield();
+        pickup.X = free[Random.Shared.Next(free.Count)];
+        lane.Pickups.Add(pickup);
     }
 
     internal static void AddCoin(Lane lane, double chance)

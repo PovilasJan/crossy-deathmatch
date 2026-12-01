@@ -161,6 +161,11 @@ public abstract class GameView(IReadOnlyList<(string Text, long At)> messages)
             Renderer.FillEllipse(Color.FromArgb(255, 203, 47), new RectangleF(cell.X + t * 0.33f, cell.Y + t * 0.33f, t * 0.34f, t * 0.34f));
         }
 
+        foreach (var pickup in lane.Pickups)
+        {
+            pickup.Accept(new DrawVisitor(Renderer, Cell(pickup.X, lane.Index)));
+        }
+
         foreach (var obstacle in lane.Obstacles)
         {
             // The server sends 20 updates a second; move things on by their speed so they glide between updates.
