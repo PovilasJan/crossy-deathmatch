@@ -16,7 +16,10 @@ public class Player
     public int Lives { get; set; }
     public int Score { get; set; }
     public int Coins { get; set; }
+    public int CoinsCollected { get; set; }
     public int MaxLane { get; set; }
+    public int Tiles { get; set; }
+    public int SecondsAlive { get; set; }
     public bool Out { get; set; }
     public long RespawnAt { get; set; }
     public long InvulnerableUntil { get; set; }
@@ -33,6 +36,7 @@ public class Player
     {
         X += dx;
         Lane += dy;
+        Tiles++;
         LastHopAt = now;
         if (Lane > MaxLane)
         {

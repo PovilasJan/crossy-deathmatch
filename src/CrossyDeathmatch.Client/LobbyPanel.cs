@@ -19,6 +19,7 @@ public class LobbyPanel : FlowLayoutPanel
         Controls.Add(_mediator.Connection);
         Controls.Add(Row(_mediator.Animals, _mediator.Ready));
         Controls.Add(_mediator.Players);
+        Controls.Add(_mediator.Awards);
         Controls.Add(_mediator.Info);
     }
 

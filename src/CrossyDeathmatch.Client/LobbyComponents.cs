@@ -109,6 +109,36 @@ public class PlayerList : LobbyComponent
     }
 }
 
+public class AwardTable : LobbyComponent
+{
+    private readonly ListView _table;
+
+    public AwardTable(ILobbyMediator mediator) : base(mediator)
+    {
+        var column = LogicalToDeviceUnits(160);
+        _table = new ListView
+        {
+            View = View.Details, GridLines = true, Font = new Font("Segoe UI", 12f),
+            Width = column * 3 + LogicalToDeviceUnits(10), Height = LogicalToDeviceUnits(115),
+        };
+        _table.Columns.Add("Award", column);
+        _table.Columns.Add("Runner", column);
+        _table.Columns.Add("Result", column);
+        Controls.Add(_table);
+        Visible = false;
+    }
+
+    public void ShowAwards(List<AwardResult> awards)
+    {
+        Visible = awards.Count > 0;
+        _table.Items.Clear();
+        foreach (var award in awards)
+        {
+            _table.Items.Add(new ListViewItem([award.Award, award.Runner, award.Result]));
+        }
+    }
+}
+
 public class InfoBox : LobbyComponent
 {
     private readonly Label _infoLabel;

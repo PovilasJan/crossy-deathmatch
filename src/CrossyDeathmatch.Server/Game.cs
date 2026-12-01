@@ -38,6 +38,8 @@ public class Game
         [Ability.Rain] = new RainAbility(),
     };
 
+    private static readonly RoundAward[] RoundAwards = [new RichestAward(), new ExplorerAward(), new SurvivorAward()];
+
     // Abstract Factory: one factory per lane type, each making a builder, traffic and a respawn rule that belong
     // together. Game is the client: it only sees LaneFactory and the abstract products, the setup code picks the
     // concrete factories.
@@ -261,6 +263,9 @@ public class Game
             player.Lives = Rules.Lives(player.Animal);
             player.Score = 0;
             player.Coins = 0;
+            player.CoinsCollected = 0;
+            player.Tiles = 0;
+            player.SecondsAlive = 0;
             player.Out = false;
             player.RespawnAt = 0;
             player.InvulnerableUntil = 0;
@@ -278,6 +283,7 @@ public class Game
 
         _state.Playing = true;
         _state.Result = null;
+        _state.Awards.Clear();
         _state.RainUntil = 0;
         _endsAt = now + _roundSeconds * 1000L;
         _challenges.StartRound();
@@ -313,8 +319,10 @@ public class Game
         _state.TimeLeftMs = (int)Math.Max(0, _endsAt - now);
         foreach (var lane in _state.Lanes) UpdateLane(lane, dt, now);
 
+        var seconds = _roundSeconds - (int)((_endsAt - now) / 1000);
         foreach (var runner in Runners.Where(r => !r.Out))
         {
+            runner.SecondsAlive = seconds;
             if (runner.RespawnAt > 0)
             {
                 if (now >= runner.RespawnAt) Respawn(runner, now);
@@ -336,6 +344,7 @@ public class Game
             if (lane.Coins.Remove(runner.X))
             {
                 runner.Coins++;
+                runner.CoinsCollected++;
                 runner.Score += Rules.PointsPerCoin;
             }
 
@@ -349,7 +358,6 @@ public class Game
                 Announce(describe.Text);
             }
 
-            var seconds = _roundSeconds - (int)((_endsAt - now) / 1000);
             foreach (var challenge in _challenges.Check(runner, seconds))
             {
                 runner.Score += challenge.Bonus;
@@ -379,12 +387,14 @@ public class Game
         var mastermind = _state.Players.FirstOrDefault(p => p.IsMastermind);
         var ranking = runners.OrderBy(r => r.Out).ThenByDescending(r => r.Score).ToList();
 
-        var winner = runners.All(r => r.Out) && mastermind != null
-            ? $"{mastermind.Name} (Mastermind) wins - every runner is out!"
-            : $"{ranking[0].Name} wins with {ranking[0].Score} points!";
+        var winner = runners.All(r => r.Out) && mastermind != null ? mastermind : ranking[0];
+        var winnerText = winner == mastermind
+            ? $"{winner.Name} (Mastermind) wins - every runner is out!"
+            : $"{winner.Name} wins with {winner.Score} points!";
         var lines = ranking.Select((r, i) => $"{i + 1}. {r.Name} - {r.Score} points{(r.Out ? " (out)" : "")}");
 
-        _state.Result = winner + "\n" + string.Join("\n", lines);
+        _state.Awards = RoundAwards.Select(a => a.Give(ranking, winner)).ToList();
+        _state.Result = winnerText + "\n" + string.Join("\n", lines);
         foreach (var runner in runners.Where(r => r.Score > 0))
         {
             _highScores.Add(new HighScore { Name = runner.Name, Animal = runner.Animal, Score = runner.Score });
@@ -397,7 +407,7 @@ public class Game
             player.Ready = false;
             player.IsMastermind = false;
         }
-        Announce(winner);
+        Announce(winnerText);
     }
 
     private void Hit(Player runner, string cause, long now)

@@ -38,6 +38,7 @@ public class MoveCommand(Player receiver, int dx, int dy, long now) : ICommand
         _receiver.LastHopAt = _prevLastHopAt;
         _receiver.Score = _prevScore;
         _receiver.MaxLane = _prevMaxLane;
+        _receiver.Tiles--;
     }
 }
 

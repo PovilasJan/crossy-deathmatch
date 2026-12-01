@@ -8,6 +8,7 @@ public class GameState
     public int TimeLeftMs { get; set; }
     public long RainUntil { get; set; }
     public string? Result { get; set; }
+    public List<AwardResult> Awards { get; set; } = [];
     public List<Player> Players { get; set; } = [];
     public List<Lane> Lanes { get; set; } = [];
 

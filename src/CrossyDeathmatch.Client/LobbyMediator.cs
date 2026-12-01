@@ -16,6 +16,7 @@ public class LobbyMediator : ILobbyMediator
         Animals = new AnimalPicker(this);
         Ready = new ReadyToggle(this);
         Players = new PlayerList(this);
+        Awards = new AwardTable(this);
         Info = new InfoBox(this);
 
         _client.StateChanged += OnStateChanged;
@@ -29,6 +30,8 @@ public class LobbyMediator : ILobbyMediator
     public ReadyToggle Ready { get; }
 
     public PlayerList Players { get; }
+
+    public AwardTable Awards { get; }
 
     public InfoBox Info { get; }
 
@@ -73,6 +76,7 @@ public class LobbyMediator : ILobbyMediator
         if (me != null) Animals.ShowAnimal(me.Animal);
         Ready.ShowReady(me?.Ready == true);
         Players.ShowPlayers(_client.State?.Players ?? [], me);
+        Awards.ShowAwards(_client.State?.Awards ?? []);
         UpdateInfo();
     }
 
