@@ -164,7 +164,7 @@ public class InfoBox : LobbyComponent
             lines.Add("\nAll-time best:");
             lines.AddRange(state.HighScores.Take(5).Select((s, i) => $"{i + 1}. {s.Name} ({s.Animal}) - {s.Score} points"));
         }
-        lines.Add("");
+        lines.Add("\n--- Messages ---");
         lines.AddRange(messages.TakeLast(6).Select(m => m.Text));
         _infoLabel.Text = string.Join("\n", lines);
     }

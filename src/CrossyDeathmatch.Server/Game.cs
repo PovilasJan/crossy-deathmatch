@@ -29,6 +29,7 @@ public class Game
     private readonly int _roundSeconds;
     private long _lastTickAt = Environment.TickCount64;
     private long _endsAt;
+    private List<DeathStats> _deathStats = [];
 
     private static readonly Dictionary<Ability, IAbilityStrategy> Abilities = new()
     {
@@ -287,6 +288,7 @@ public class Game
         _state.RainUntil = 0;
         _endsAt = now + _roundSeconds * 1000L;
         _challenges.StartRound();
+        _deathStats = [new DeathLog(), new DeathsByCause(), new DeathsByLane()];
         Announce(mastermind != null ? $"{mastermind.Name} is the Mastermind!" : "The round has started!");
         foreach (var challenge in _challenges.Active) Announce($"Challenge {challenge.Name} (+{challenge.Bonus}): {challenge.Text}");
         SendState();
@@ -395,6 +397,7 @@ public class Game
 
         _state.Awards = RoundAwards.Select(a => a.Give(ranking, winner)).ToList();
         _state.Result = winnerText + "\n" + string.Join("\n", lines);
+        foreach (var stats in _deathStats) AddToResult(stats);
         foreach (var runner in runners.Where(r => r.Score > 0))
         {
             _highScores.Add(new HighScore { Name = runner.Name, Animal = runner.Animal, Score = runner.Score });
@@ -410,8 +413,17 @@ public class Game
         Announce(winnerText);
     }
 
+    private void AddToResult(DeathStats stats)
+    {
+        _state.Result += $"\n\n--- {stats.GetTitle()} ---";
+        var iterator = stats.CreateIterator();
+        while (iterator.HasNext()) _state.Result += "\n" + iterator.Next();
+    }
+
     private void Hit(Player runner, string cause, long now)
     {
+        foreach (var stats in _deathStats) stats.Add(runner, cause, GetLane(runner.Lane)!.Type);
+
         runner.Lives--;
         if (runner.Lives <= 0)
         {
