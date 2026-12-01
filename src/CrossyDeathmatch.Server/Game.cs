@@ -23,6 +23,7 @@ public class Game
     private readonly Dictionary<string, IGameObserver> _observers = new();
     private readonly Invoker _moveInvoker = new();
     private readonly Invoker _abilityInvoker = new();
+    private readonly Caretaker _checkpoints = new();
     private readonly Timer _timer;
     private readonly int _minPlayers;
     private readonly int _roundSeconds;
@@ -182,7 +183,13 @@ public class Game
             if (laneIndex < runner.MaxLane - Rules.BacktrackLimit) return;
             if (lane == null || IsBlocked(lane, x)) return;
 
+            var maxLane = runner.MaxLane;
             _moveInvoker.Run(new MoveCommand(runner, dx, dy, now));
+            if (runner.MaxLane > maxLane && runner.MaxLane % Rules.Checkpoint == 0)
+            {
+                _checkpoints.Backup(runner);
+                Announce($"{runner.Name} reached the lane {runner.MaxLane} checkpoint - {runner.Coins} coins saved");
+            }
         }
     }
 
@@ -265,6 +272,8 @@ public class Game
         _state.Lanes.Clear();
         _moveInvoker.Clear();
         _abilityInvoker.Clear();
+        _checkpoints.Clear();
+        foreach (var runner in Runners) _checkpoints.Backup(runner);
         while (_state.Lanes.Count <= LanesAhead) AddLane(now);
 
         _state.Playing = true;
@@ -392,6 +401,10 @@ public class Game
         }
         runner.RespawnAt = now + Rules.RespawnDelayMs;
         Announce($"{runner.Name} {cause} ({runner.Lives} {(runner.Lives == 1 ? "life" : "lives")} left)");
+
+        var coins = runner.Coins;
+        _checkpoints.Undo(runner);
+        if (runner.Coins < coins) Announce($"{runner.Name} lost {coins - runner.Coins} coins - back to the lane {_checkpoints.CheckpointLane(runner)} checkpoint");
     }
 
     /// <summary>
