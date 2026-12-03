@@ -85,8 +85,11 @@ public class ReconnectingScreen(GameClient client) : ScreenState(client)
             {
                 await Client.Server.ConnectAsync(Client.ServerUrl);
                 await Client.Server.JoinAsync(Client.MyName);
-                if (Client.Screen == this) Client.SetScreen(new LobbyScreen(Client));
-                return;
+
+                // Joined once a state with me in it arrives: OnState moves on to the lobby. The server only answers
+                // a refused join with a message (a round is in progress, say), so still being here means this try failed.
+                await Task.Delay(DelayMs);
+                if (Client.Screen != this) return;
             }
             catch (Exception)
             {
@@ -94,6 +97,9 @@ public class ReconnectingScreen(GameClient client) : ScreenState(client)
             }
         }
 
+        // A last try whose join was refused is still connected; drop it, so Disconnected means disconnected.
+        if (Client.Screen != this) return;
+        await Client.Server.DisposeAsync();
         if (Client.Screen != this) return;
         Client.SetScreen(new DisconnectedScreen(Client));
         Client.AddMessage("Could not reconnect. Press Connect to try again.");

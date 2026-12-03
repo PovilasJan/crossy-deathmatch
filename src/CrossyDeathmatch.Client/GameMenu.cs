@@ -1,9 +1,14 @@
+// Composite variant. Safe by default. Uncomment the next line for the transparent one; every #if TRANSPARENT block
+// below is the whole difference.
+//#define TRANSPARENT
+
 namespace CrossyDeathmatch.Client;
 
 /// <summary>
 /// Composite: the component. One line of the in-game menu, whether it runs something, flips a setting, only says
 /// something, or opens a submenu; <see cref="GameMenu"/> works with all of them through this.
-/// Safe variant: adding and removing lines is only on <see cref="Menu"/>, so it can't be called on a leaf.
+/// Safe variant: adding and removing lines is only on <see cref="Menu"/>, so calling it on a leaf doesn't compile.
+/// Transparent variant: every line has them, and a leaf throws when they're called.
 /// </summary>
 public abstract class MenuComponent(string text)
 {
@@ -11,6 +16,20 @@ public abstract class MenuComponent(string text)
     private static readonly Color Highlight = Color.FromArgb(95, 61, 196);
 
     public string Text { get; } = text;
+
+#if TRANSPARENT
+    public virtual int Count => 0;
+
+    public virtual void Add(MenuComponent child) => throw Leaf();
+
+    public virtual void Remove(MenuComponent child) => throw Leaf();
+
+    public virtual MenuComponent GetChild(int index) => throw Leaf();
+
+    public virtual void Draw(IRenderer renderer, RectangleF area, int selected) => throw Leaf();
+
+    private NotSupportedException Leaf() => new($"\"{Text}\" is a leaf ({GetType().Name}) and has no lines");
+#endif
 
     /// <summary>Whether ↑/↓ can stop on this line.</summary>
     public virtual bool Selectable => true;
@@ -81,6 +100,15 @@ public class Menu(string text) : MenuComponent(text)
 
     private readonly List<MenuComponent> _children = [];
 
+#if TRANSPARENT
+    public override int Count => _children.Count;
+
+    public override void Add(MenuComponent child) => _children.Add(child);
+
+    public override void Remove(MenuComponent child) => _children.Remove(child);
+
+    public override MenuComponent GetChild(int index) => _children[index];
+#else
     public int Count => _children.Count;
 
     public void Add(MenuComponent child) => _children.Add(child);
@@ -88,6 +116,7 @@ public class Menu(string text) : MenuComponent(text)
     public void Remove(MenuComponent child) => _children.Remove(child);
 
     public MenuComponent GetChild(int index) => _children[index];
+#endif
 
     public override void Activate(GameMenu menu) => menu.Open(this);
 
@@ -102,7 +131,11 @@ public class Menu(string text) : MenuComponent(text)
         Math.Max(base.Measure(renderer) + 30, _children.Select(c => c.Measure(renderer)).DefaultIfEmpty(0).Max());
 
     /// <summary>Draws this submenu's lines, one row each, from the top of <paramref name="area"/>.</summary>
+#if TRANSPARENT
+    public override void Draw(IRenderer renderer, RectangleF area, int selected)
+#else
     public void Draw(IRenderer renderer, RectangleF area, int selected)
+#endif
     {
         for (var i = 0; i < _children.Count; i++)
         {
@@ -129,7 +162,11 @@ public class GameMenu
     private readonly Menu _spectate = new("Spectate");
     private readonly MenuLabel _nobody = new("Only while you're out");
     private readonly Menu _root;
+#if TRANSPARENT
+    private readonly Stack<MenuComponent> _path = new();
+#else
     private readonly Stack<Menu> _path = new();
+#endif
     private int _selected;
 
     public GameMenu(GameClient client)
@@ -150,7 +187,11 @@ public class GameMenu
     public void Close() => _path.Clear();
 
     /// <summary>Goes into a submenu, with the cursor on its first line that can be picked.</summary>
+#if TRANSPARENT
+    public void Open(MenuComponent menu)
+#else
     public void Open(Menu menu)
+#endif
     {
         _path.Push(menu);
         _selected = FirstSelectable(menu);
@@ -186,16 +227,19 @@ public class GameMenu
 
     /// <summary>
     /// The runners the Spectate submenu offers to follow; empty when the player isn't spectating. Runners who are out
-    /// are removed and new ones added, so the others keep their place under the cursor.
+    /// are removed and new ones added, and the cursor stays on the runner it was on.
     /// </summary>
     public void ShowRunners(IReadOnlyList<string> names)
     {
+        var shown = IsOpen && _path.Peek() == _spectate;
+        var underCursor = shown && _selected >= 0 ? _spectate.GetChild(_selected).Text : null;
+
         for (var i = _spectate.Count - 1; i >= 0; i--)
         {
             var child = _spectate.GetChild(i);
             if (child == _nobody ? names.Count > 0 : !names.Contains(child.Text)) _spectate.Remove(child);
         }
-        foreach (var name in names.Where(n => !Lists(_spectate, n)))
+        foreach (var name in names.Where(n => IndexOf(_spectate, n) < 0))
         {
             _spectate.Add(new MenuItem(name, () =>
             {
@@ -205,11 +249,12 @@ public class GameMenu
         }
         if (_spectate.Count == 0) _spectate.Add(_nobody);
 
-        // The list can change under the player's cursor.
-        if (IsOpen && _path.Peek() == _spectate && (_selected >= _spectate.Count || !_spectate.GetChild(Math.Max(0, _selected)).Selectable))
-        {
-            _selected = FirstSelectable(_spectate);
-        }
+        // The list can change under the player's cursor. If its runner is gone, it keeps its row, or goes to the first
+        // runner when there was nothing to pick before.
+        if (!shown) return;
+        var kept = underCursor == null ? -1 : IndexOf(_spectate, underCursor);
+        if (kept >= 0) _selected = kept;
+        else if (_selected < 0 || _selected >= _spectate.Count || !_spectate.GetChild(_selected).Selectable) _selected = FirstSelectable(_spectate);
     }
 
     public void Draw(IRenderer renderer, Size screen)
@@ -235,6 +280,10 @@ public class GameMenu
         graphics.Add(new ToggleItem("Particles", () => _client.Particles.Enabled, () => _client.Particles.Enabled = !_client.Particles.Enabled));
         graphics.Add(new ToggleItem("Flyweight", () => _client.Particles.Types.UseFlyweight, () => _client.Particles.Types.UseFlyweight = !_client.Particles.Types.UseFlyweight));
         graphics.Add(new ToggleItem("Particle stats", () => _client.Particles.ShowStats, () => _client.Particles.ShowStats = !_client.Particles.ShowStats));
+
+        // Defence demo: adding a line to a leaf (the Wireframe toggle). Uncomment it. Safe: doesn't build (CS1061).
+        // Transparent: builds, and the client throws NotSupportedException on start, when this menu is built.
+        // graphics.GetChild(0).Add(new MenuLabel("x"));
 
         var benchmark = new Menu("Benchmark");
         benchmark.Add(new MenuItem($"Run with {BenchmarkParticles:N0} particles", () => RunBenchmark(benchmark)));
@@ -262,22 +311,39 @@ public class GameMenu
     private static void RunBenchmark(Menu benchmark)
     {
         var results = ParticleBenchmark.Run(BenchmarkParticles);
-        ParticleBenchmark.Save(results, Path.Combine(AppContext.BaseDirectory, BenchmarkFile));
         while (benchmark.Count > 1) benchmark.Remove(benchmark.GetChild(1));
         foreach (var result in results) benchmark.Add(new MenuLabel(ParticleBenchmark.Describe(result)));
-        benchmark.Add(new MenuLabel($"Saved as {BenchmarkFile} next to the client"));
+        try
+        {
+            ParticleBenchmark.Save(results, Path.Combine(AppContext.BaseDirectory, BenchmarkFile));
+            benchmark.Add(new MenuLabel($"Saved as {BenchmarkFile} next to the client"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The results are on screen anyway; a folder the client can't write to shouldn't close the game.
+            benchmark.Add(new MenuLabel($"Could not save {BenchmarkFile} next to the client"));
+        }
     }
 
-    private static bool Lists(Menu menu, string text)
+    /// <summary>The row of the line with that text, or -1.</summary>
+#if TRANSPARENT
+    private static int IndexOf(MenuComponent menu, string text)
+#else
+    private static int IndexOf(Menu menu, string text)
+#endif
     {
         for (var i = 0; i < menu.Count; i++)
         {
-            if (menu.GetChild(i).Text == text) return true;
+            if (menu.GetChild(i).Text == text) return i;
         }
-        return false;
+        return -1;
     }
 
+#if TRANSPARENT
+    private static int FirstSelectable(MenuComponent menu)
+#else
     private static int FirstSelectable(Menu menu)
+#endif
     {
         for (var i = 0; i < menu.Count; i++)
         {
