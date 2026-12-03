@@ -1,0 +1,108 @@
+@startuml CompositeAfter
+title Crossy Deathmatch client: in-game menu after Composite (step 4, safe variant)
+
+' Hand-written. Step 4 of docs/patterns-plan.md: the same menu, with every kind of entry
+' a MenuComponent subclass and Menu holding the children.
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #FFFEF6
+  BorderColor #222222
+  ArrowColor #222222
+}
+hide circle
+
+class GameClient {
+  - _menu : GameMenu
+  + HandleKey(key : Keys) : bool
+  + Draw(graphics : Graphics, screen : Size) : void
+  - OnState(state : GameState) : void
+}
+
+class GameMenu {
+  - _client : GameClient
+  - _root : Menu
+  - _spectate : Menu
+  - _path : Stack<Menu>
+  - _selected : int
+  + IsOpen : bool
+  + Toggle() : void
+  + Open(menu : Menu) : void
+  + HandleKey(key : Keys) : bool
+  + Draw(renderer : IRenderer, screen : Size) : void
+  + ShowRunners(names : IReadOnlyList<string>) : void
+  - Build() : Menu
+}
+
+abstract class MenuComponent {
+  + Text : string
+  + Selectable : bool
+  + Activate(menu : GameMenu) : void
+  + {abstract} DrawRow(renderer : IRenderer, area : RectangleF, selected : bool) : void
+  + Measure(renderer : IRenderer) : float
+}
+
+class MenuItem {
+  - _run : Action
+  + Activate(menu : GameMenu) : void
+  + DrawRow(renderer : IRenderer, area : RectangleF, selected : bool) : void
+}
+class ToggleItem {
+  - _isOn : Func<bool>
+  - _flip : Action
+  + Activate(menu : GameMenu) : void
+  + DrawRow(renderer : IRenderer, area : RectangleF, selected : bool) : void
+  + Measure(renderer : IRenderer) : float
+}
+class MenuLabel {
+  + Selectable : bool
+  + DrawRow(renderer : IRenderer, area : RectangleF, selected : bool) : void
+}
+class Menu {
+  - _children : List<MenuComponent>
+  + Count : int
+  + Add(child : MenuComponent) : void
+  + Remove(child : MenuComponent) : void
+  + GetChild(index : int) : MenuComponent
+  + Activate(menu : GameMenu) : void
+  + DrawRow(renderer : IRenderer, area : RectangleF, selected : bool) : void
+  + Measure(renderer : IRenderer) : float
+  + Draw(renderer : IRenderer, area : RectangleF, selected : int) : void
+}
+
+MenuItem --|> MenuComponent
+ToggleItem --|> MenuComponent
+MenuLabel --|> MenuComponent
+Menu --|> MenuComponent
+Menu o--> "*" MenuComponent : -_children
+
+interface IRenderer <<interface>>
+
+GameClient --> "1" GameMenu : -_menu
+GameMenu --> "1" GameClient : -_client
+GameMenu --> "1" Menu : -_root
+MenuComponent ..> IRenderer : <<use>>
+
+note top of MenuComponent
+  **Composite (safe variant)**
+  Component: MenuComponent
+  Leaf: MenuItem, ToggleItem, MenuLabel
+  Composite: Menu (Measure is the widest child, asked
+  recursively through every submenu; Draw draws each child's row;
+  Activate opens the menu, so GameMenu never checks the type)
+  Client: GameMenu (builds the tree; Add/Remove keep the
+  Spectate submenu in step with the runners still in play)
+  Safe: Add, Remove, GetChild and Count exist only on Menu.
+end note
+
+note bottom of Menu
+  **Transparent variant (the defence change)**
+  Move Add, Remove, GetChild and Count up to MenuComponent;
+  in the leaves they throw NotSupportedException (Count is 0).
+  GameMenu then keeps Stack<MenuComponent> and Open(MenuComponent).
+  The client treats every node the same, but toggleItem.Add(x)
+  now compiles and only fails when it runs.
+end note
+
+@enduml

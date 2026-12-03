@@ -1,0 +1,88 @@
+@startuml FlyweightBefore
+title Crossy Deathmatch client: particles before Flyweight (step 5, feature only)
+
+' Hand-written. Step 5 of docs/patterns-plan.md: hop dust, coin sparkles, feathers and boulder
+' debris work, but every particle carries its own copy of its kind's look.
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #FFFEF6
+  BorderColor #222222
+  ArrowColor #222222
+}
+hide circle
+
+class GameClient {
+  - _particles : ParticleSystem
+  + Tick() : void
+  - OnState(state : GameState) : void
+}
+
+abstract class GameView {
+  + Particles : ParticleSystem [0..1]
+  + Draw(state : GameState, me : Player, now : long, elapsed : double, screen : Size) : void
+}
+
+class ParticleSystem {
+  - _particles : List<Particle>
+  + Enabled : bool
+  + Count : int
+  + Emit(kind : ParticleKind, x : float, lane : float, count : int) : void
+  + EmitFor(previous : GameState, current : GameState) : void
+  + Update(dt : float) : void
+  + Draw(renderer : IRenderer, cell : Func<float, float, RectangleF>) : void
+  - Create(kind : ParticleKind, x : float, lane : float) : Particle
+}
+
+class Particle {
+  + Kind : ParticleKind
+  + X : float
+  + Lane : float
+  + VelocityX : float
+  + VelocityY : float
+  + Age : float
+  + Lifetime : float
+  + Gravity : float
+  + Drag : float
+  + Shape : ParticleShape
+  + Colors : Color[16]
+  + Sizes : float[16]
+  + IsDead : bool
+}
+
+enum ParticleKind <<enumeration>> {
+  Dust
+  Sparkle
+  Feather
+  Debris
+}
+
+enum ParticleShape <<enumeration>> {
+  Square
+  Circle
+  Streak
+}
+
+class GameMenu
+interface IRenderer <<interface>>
+
+GameClient --> "1" ParticleSystem : -_particles
+GameView --> "0..1" ParticleSystem : +Particles
+ParticleSystem --> "*" Particle : -_particles
+Particle --> "1" ParticleKind
+Particle --> "1" ParticleShape
+ParticleSystem ..> IRenderer : <<use>>
+GameMenu ..> ParticleSystem : <<use>>\n(Particles on/off)
+
+note right of Particle
+  **Problem (no Flyweight yet)**
+  Create switches on the kind and builds a new colour fade
+  (16 colours) and size curve (16 sizes) for every particle,
+  with the same lifetime, gravity, drag and shape as every
+  other particle of that kind. About 0.5 KB per particle is
+  the same for the whole kind: 10,000 dust puffs hold
+  10,000 identical colour arrays.
+end note
+
+@enduml
