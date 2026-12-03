@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<uml:Model xmi:version="2.5.1" xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20161101" xmi:id="_pkg_root" name="CrossyDeathmatch">
+  <packagedElement xmi:type="uml:Package" xmi:id="_pkg_Server" name="Server">
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_Game" name="Game">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0001" name="SendState" visibility="private">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0002" name="return" direction="return" type="_dt_void"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0003" name="EndRound" visibility="private">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0004" name="return" direction="return" type="_dt_void"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0005" name="UseAbility" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0006" name="id" direction="in" type="_dt_string"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0007" name="ability" direction="in" type="_dt_Ability"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0008" name="laneIndex" direction="in" type="_dt_int"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0009" name="column" direction="in" type="_dt_int"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0010" name="return" direction="return" type="_dt_void"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0011" name="CreateAbilityChecks" visibility="private" isStatic="true">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0012" name="return" direction="return" type="_int_IAbilityHandler"/>
+      </ownedOperation>
+    </packagedElement>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Package" xmi:id="_pkg_Proxy" name="Proxy">
+    <packagedElement xmi:type="uml:Interface" xmi:id="_int_IHighScores" name="IHighScores">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0013" name="GetBest" visibility="public" isAbstract="true">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0014" name="return" direction="return" type="_dt_IReadOnlyList_HighScore_"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0015" name="Add" visibility="public" isAbstract="true">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0016" name="score" direction="in" type="_dt_HighScore"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0017" name="return" direction="return" type="_dt_void"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_CachedHighScores" name="CachedHighScores">
+      <interfaceRealization xmi:type="uml:InterfaceRealization" xmi:id="_rlz0018" client="_cla_CachedHighScores" supplier="_int_IHighScores" contract="_int_IHighScores"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0019" name="_cache" visibility="private" type="_dt_IReadOnlyList_HighScore_"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0020" name="CachedHighScores" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0021" name="service" direction="in" type="_cla_FileHighScores"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0022" name="IsCached" visibility="private">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0023" name="return" direction="return" type="_dt_bool"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0024" name="GetBest" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0025" name="return" direction="return" type="_dt_IReadOnlyList_HighScore_"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0026" name="Add" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0027" name="score" direction="in" type="_dt_HighScore"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0028" name="return" direction="return" type="_dt_void"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_FileHighScores" name="FileHighScores">
+      <interfaceRealization xmi:type="uml:InterfaceRealization" xmi:id="_rlz0029" client="_cla_FileHighScores" supplier="_int_IHighScores" contract="_int_IHighScores"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0030" name="Kept" visibility="public" isStatic="true" type="_dt_int">
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_dft0031" value="10"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0032" name="_path" visibility="private" type="_dt_string"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0033" name="FileHighScores" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0034" name="path" direction="in" type="_dt_string"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0035" name="GetBest" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0036" name="return" direction="return" type="_dt_IReadOnlyList_HighScore_"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0037" name="Add" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0038" name="score" direction="in" type="_dt_HighScore"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0039" name="return" direction="return" type="_dt_void"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0040" name="Load" visibility="private">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0041" name="return" direction="return" type="_dt_List_HighScore_"/>
+      </ownedOperation>
+    </packagedElement>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Package" xmi:id="_pkg_ChainOfResponsibility" name="ChainOfResponsibility">
+    <packagedElement xmi:type="uml:Interface" xmi:id="_int_IAbilityHandler" name="IAbilityHandler">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0042" name="SetNext" visibility="public" isAbstract="true">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0043" name="handler" direction="in" type="_int_IAbilityHandler"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0044" name="return" direction="return" type="_int_IAbilityHandler"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0045" name="Handle" visibility="public" isAbstract="true">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0046" name="request" direction="in" type="_cla_AbilityRequest"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0047" name="return" direction="return" type="_dt_string"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_AbilityHandler" name="AbilityHandler" isAbstract="true">
+      <interfaceRealization xmi:type="uml:InterfaceRealization" xmi:id="_rlz0048" client="_cla_AbilityHandler" supplier="_int_IAbilityHandler" contract="_int_IAbilityHandler"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0049" name="SetNext" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0050" name="handler" direction="in" type="_int_IAbilityHandler"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0051" name="return" direction="return" type="_int_IAbilityHandler"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0052" name="Handle" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0053" name="request" direction="in" type="_cla_AbilityRequest"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0054" name="return" direction="return" type="_dt_string"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_RechargeCheck" name="RechargeCheck">
+      <generalization xmi:type="uml:Generalization" xmi:id="_gen0055" general="_cla_AbilityHandler"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0056" name="Handle" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0057" name="request" direction="in" type="_cla_AbilityRequest"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0058" name="return" direction="return" type="_dt_string"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_EnergyCheck" name="EnergyCheck">
+      <generalization xmi:type="uml:Generalization" xmi:id="_gen0059" general="_cla_AbilityHandler"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0060" name="Handle" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0061" name="request" direction="in" type="_cla_AbilityRequest"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0062" name="return" direction="return" type="_dt_string"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_TargetCheck" name="TargetCheck">
+      <generalization xmi:type="uml:Generalization" xmi:id="_gen0063" general="_cla_AbilityHandler"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0064" name="Handle" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0065" name="request" direction="in" type="_cla_AbilityRequest"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0066" name="return" direction="return" type="_dt_string"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_SafeZoneCheck" name="SafeZoneCheck">
+      <generalization xmi:type="uml:Generalization" xmi:id="_gen0067" general="_cla_AbilityHandler"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0068" name="Handle" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0069" name="request" direction="in" type="_cla_AbilityRequest"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0070" name="return" direction="return" type="_dt_string"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_AbilityRequest" name="AbilityRequest">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0071" name="Mastermind" visibility="public" type="_dt_Player"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0072" name="Ability" visibility="public" type="_dt_Ability"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0073" name="Lane" visibility="public" type="_dt_Lane"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0074" name="Column" visibility="public" type="_dt_int"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0075" name="Now" visibility="public" type="_dt_long"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0076" name="Name" visibility="public" type="_dt_string"/>
+    </packagedElement>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Package" xmi:id="_pkg_Interpreter" name="Interpreter">
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_Challenges" name="Challenges">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0077" name="PerRound" visibility="public" isStatic="true" type="_dt_int">
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_dft0078" value="3"/>
+      </ownedAttribute>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0079" name="StartRound" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0080" name="return" direction="return" type="_dt_void"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0081" name="Check" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0082" name="runner" direction="in" type="_dt_Player"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0083" name="seconds" direction="in" type="_dt_int"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0084" name="return" direction="return" type="_dt_List_Challenge_"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_ChallengeContext" name="ChallengeContext">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0085" name="_runner" visibility="private" type="_dt_Player"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0086" name="_seconds" visibility="private" type="_dt_int"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0087" name="Animal" visibility="public" type="_dt_Animal"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0088" name="ChallengeContext" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0089" name="runner" direction="in" type="_dt_Player"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0090" name="seconds" direction="in" type="_dt_int"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0091" name="Lookup" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0092" name="variable" direction="in" type="_dt_string"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0093" name="return" direction="return" type="_dt_int"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_Expression" name="Expression" isAbstract="true">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0094" name="Interpret" visibility="public" isAbstract="true">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0095" name="context" direction="in" type="_cla_ChallengeContext"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0096" name="return" direction="return" type="_dt_bool"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_CompareExpression" name="CompareExpression">
+      <generalization xmi:type="uml:Generalization" xmi:id="_gen0097" general="_cla_Expression"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0098" name="_variable" visibility="private" type="_dt_string"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0099" name="_op" visibility="private" type="_dt_string"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0100" name="_number" visibility="private" type="_dt_int"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0101" name="Interpret" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0102" name="context" direction="in" type="_cla_ChallengeContext"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0103" name="return" direction="return" type="_dt_bool"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_AnimalExpression" name="AnimalExpression">
+      <generalization xmi:type="uml:Generalization" xmi:id="_gen0104" general="_cla_Expression"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_prp0105" name="_animal" visibility="private" type="_dt_Animal"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0106" name="Interpret" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0107" name="context" direction="in" type="_cla_ChallengeContext"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0108" name="return" direction="return" type="_dt_bool"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_AndExpression" name="AndExpression">
+      <generalization xmi:type="uml:Generalization" xmi:id="_gen0109" general="_cla_Expression"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0110" name="Interpret" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0111" name="context" direction="in" type="_cla_ChallengeContext"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0112" name="return" direction="return" type="_dt_bool"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_OrExpression" name="OrExpression">
+      <generalization xmi:type="uml:Generalization" xmi:id="_gen0113" general="_cla_Expression"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0114" name="Interpret" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0115" name="context" direction="in" type="_cla_ChallengeContext"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0116" name="return" direction="return" type="_dt_bool"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="_cla_NotExpression" name="NotExpression">
+      <generalization xmi:type="uml:Generalization" xmi:id="_gen0117" general="_cla_Expression"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="_opr0118" name="Interpret" visibility="public">
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0119" name="context" direction="in" type="_cla_ChallengeContext"/>
+        <ownedParameter xmi:type="uml:Parameter" xmi:id="_par0120" name="return" direction="return" type="_dt_bool"/>
+      </ownedOperation>
+    </packagedElement>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Package" xmi:id="_pkg_ExternalTypes" name="ExternalTypes">
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_void" name="void"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_string" name="string"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_Ability" name="Ability"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_int" name="int"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_IReadOnlyList_HighScore_" name="IReadOnlyList&lt;HighScore&gt;"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_HighScore" name="HighScore"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_bool" name="bool"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_List_HighScore_" name="List&lt;HighScore&gt;"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_Player" name="Player"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_Lane" name="Lane"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_long" name="long"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_List_Challenge_" name="List&lt;Challenge&gt;"/>
+    <packagedElement xmi:type="uml:DataType" xmi:id="_dt_Animal" name="Animal"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Association" xmi:id="_ass0121" memberEnd="_ass0121_a _ass0121_b" navigableOwnedEnd="_ass0121_b">
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0121_a" type="_cla_Game" association="_ass0121">
+    </ownedEnd>
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0121_b" name="_highScores" type="_int_IHighScores" association="_ass0121">
+      <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_ass0121_b_lo" value="1"/>
+      <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_ass0121_b_hi" value="1"/>
+    </ownedEnd>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Association" xmi:id="_ass0122" memberEnd="_ass0122_a _ass0122_b" navigableOwnedEnd="_ass0122_b">
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0122_a" type="_cla_CachedHighScores" association="_ass0122">
+    </ownedEnd>
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0122_b" name="_realService" type="_cla_FileHighScores" aggregation="shared" association="_ass0122">
+      <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_ass0122_b_lo" value="1"/>
+      <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_ass0122_b_hi" value="1"/>
+    </ownedEnd>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Association" xmi:id="_ass0123" memberEnd="_ass0123_a _ass0123_b" navigableOwnedEnd="_ass0123_b">
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0123_a" type="_cla_Game" association="_ass0123">
+    </ownedEnd>
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0123_b" name="AbilityChecks" type="_int_IAbilityHandler" association="_ass0123">
+      <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_ass0123_b_lo" value="1"/>
+      <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_ass0123_b_hi" value="1"/>
+    </ownedEnd>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Association" xmi:id="_ass0124" memberEnd="_ass0124_a _ass0124_b" navigableOwnedEnd="_ass0124_b">
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0124_a" type="_cla_AbilityHandler" association="_ass0124">
+    </ownedEnd>
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0124_b" name="_next" type="_int_IAbilityHandler" aggregation="shared" association="_ass0124">
+      <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_ass0124_b_lo" value="0"/>
+      <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_ass0124_b_hi" value="1"/>
+    </ownedEnd>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Dependency" xmi:id="_dep0125" name="create" client="_cla_Challenges" supplier="_cla_ChallengeContext"/>
+  <packagedElement xmi:type="uml:Dependency" xmi:id="_dep0126" name="use" client="_cla_Challenges" supplier="_cla_Expression"/>
+  <packagedElement xmi:type="uml:Association" xmi:id="_ass0127" memberEnd="_ass0127_a _ass0127_b" navigableOwnedEnd="_ass0127_b">
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0127_a" type="_cla_AndExpression" association="_ass0127">
+    </ownedEnd>
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0127_b" name="_left" type="_cla_Expression" aggregation="shared" association="_ass0127">
+      <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_ass0127_b_lo" value="1"/>
+      <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_ass0127_b_hi" value="1"/>
+    </ownedEnd>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Association" xmi:id="_ass0128" memberEnd="_ass0128_a _ass0128_b" navigableOwnedEnd="_ass0128_b">
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0128_a" type="_cla_AndExpression" association="_ass0128">
+    </ownedEnd>
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0128_b" name="_right" type="_cla_Expression" aggregation="shared" association="_ass0128">
+      <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_ass0128_b_lo" value="1"/>
+      <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_ass0128_b_hi" value="1"/>
+    </ownedEnd>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Association" xmi:id="_ass0129" memberEnd="_ass0129_a _ass0129_b" navigableOwnedEnd="_ass0129_b">
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0129_a" type="_cla_OrExpression" association="_ass0129">
+    </ownedEnd>
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0129_b" name="_left" type="_cla_Expression" aggregation="shared" association="_ass0129">
+      <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_ass0129_b_lo" value="1"/>
+      <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_ass0129_b_hi" value="1"/>
+    </ownedEnd>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Association" xmi:id="_ass0130" memberEnd="_ass0130_a _ass0130_b" navigableOwnedEnd="_ass0130_b">
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0130_a" type="_cla_OrExpression" association="_ass0130">
+    </ownedEnd>
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0130_b" name="_right" type="_cla_Expression" aggregation="shared" association="_ass0130">
+      <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_ass0130_b_lo" value="1"/>
+      <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_ass0130_b_hi" value="1"/>
+    </ownedEnd>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Association" xmi:id="_ass0131" memberEnd="_ass0131_a _ass0131_b" navigableOwnedEnd="_ass0131_b">
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0131_a" type="_cla_NotExpression" association="_ass0131">
+    </ownedEnd>
+    <ownedEnd xmi:type="uml:Property" xmi:id="_ass0131_b" name="_operand" type="_cla_Expression" aggregation="shared" association="_ass0131">
+      <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_ass0131_b_lo" value="1"/>
+      <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_ass0131_b_hi" value="1"/>
+    </ownedEnd>
+  </packagedElement>
+</uml:Model>

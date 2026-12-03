@@ -1,0 +1,141 @@
+@startuml ProxyChainInterpreter
+title Crossy Deathmatch: Proxy, Chain of Responsibility, Interpreter
+
+' Hand-written to match the diagrams in the artifact (Refactoring.Guru layouts; Interpreter after GoF).
+' python docs/uml/puml2xmi.py docs/uml/proxy-chain-interpreter.puml docs/uml/ProxyChainInterpreter
+' makes ProxyChainInterpreter.uml / .xmi for MagicDraw (File > Import From > Eclipse UML2 XMI File).
+' Role names carry no visibility here (the converter takes bare names); they are private fields in the code.
+
+skinparam classAttributeIconSize 0
+hide circle
+
+' Client of the Proxy and of the Chain of Responsibility.
+package Server {
+class Game {
+  - SendState() : void
+  - EndRound() : void
+  + UseAbility(id : string, ability : Ability, laneIndex : int, column : int) : void
+  - {static} CreateAbilityChecks() : IAbilityHandler
+}
+}
+
+package Proxy {
+  interface IHighScores {
+    + {abstract} GetBest() : IReadOnlyList<HighScore>
+    + {abstract} Add(score : HighScore) : void
+  }
+  class CachedHighScores {
+    - _cache : IReadOnlyList<HighScore>
+    + CachedHighScores(service : FileHighScores)
+    - IsCached() : bool
+    + GetBest() : IReadOnlyList<HighScore>
+    + Add(score : HighScore) : void
+  }
+  class FileHighScores {
+    + {static} Kept : int = 10
+    - _path : string
+    + FileHighScores(path : string)
+    + GetBest() : IReadOnlyList<HighScore>
+    + Add(score : HighScore) : void
+    - Load() : List<HighScore>
+  }
+}
+
+package ChainOfResponsibility {
+  interface IAbilityHandler {
+    + {abstract} SetNext(handler : IAbilityHandler) : IAbilityHandler
+    + {abstract} Handle(request : AbilityRequest) : string
+  }
+  abstract class AbilityHandler {
+    + SetNext(handler : IAbilityHandler) : IAbilityHandler
+    + Handle(request : AbilityRequest) : string
+  }
+  class RechargeCheck {
+    + Handle(request : AbilityRequest) : string
+  }
+  class EnergyCheck {
+    + Handle(request : AbilityRequest) : string
+  }
+  class TargetCheck {
+    + Handle(request : AbilityRequest) : string
+  }
+  class SafeZoneCheck {
+    + Handle(request : AbilityRequest) : string
+  }
+  class AbilityRequest {
+    + Mastermind : Player
+    + Ability : Ability
+    + Lane : Lane
+    + Column : int
+    + Now : long
+    + Name : string
+  }
+}
+
+package Interpreter {
+  class Challenges {
+    + {static} PerRound : int = 3
+    + StartRound() : void
+    + Check(runner : Player, seconds : int) : List<Challenge>
+  }
+  class ChallengeContext {
+    - _runner : Player
+    - _seconds : int
+    + Animal : Animal
+    + ChallengeContext(runner : Player, seconds : int)
+    + Lookup(variable : string) : int
+  }
+  abstract class Expression {
+    + {abstract} Interpret(context : ChallengeContext) : bool
+  }
+  class CompareExpression {
+    - _variable : string
+    - _op : string
+    - _number : int
+    + Interpret(context : ChallengeContext) : bool
+  }
+  class AnimalExpression {
+    - _animal : Animal
+    + Interpret(context : ChallengeContext) : bool
+  }
+  class AndExpression {
+    + Interpret(context : ChallengeContext) : bool
+  }
+  class OrExpression {
+    + Interpret(context : ChallengeContext) : bool
+  }
+  class NotExpression {
+    + Interpret(context : ChallengeContext) : bool
+  }
+}
+
+' ---- Proxy ----
+Game --> "1" IHighScores : _highScores
+CachedHighScores ..|> IHighScores
+FileHighScores ..|> IHighScores
+CachedHighScores o-- "1" FileHighScores : _realService
+
+' ---- Chain of Responsibility ----
+Game --> "1" IAbilityHandler : AbilityChecks
+AbilityHandler ..|> IAbilityHandler
+AbilityHandler o-- "0..1" IAbilityHandler : _next
+RechargeCheck --|> AbilityHandler
+EnergyCheck --|> AbilityHandler
+TargetCheck --|> AbilityHandler
+SafeZoneCheck --|> AbilityHandler
+
+' ---- Interpreter ----
+Challenges ..> ChallengeContext : <<create>>
+Challenges ..> Expression : <<use>>
+CompareExpression --|> Expression
+AnimalExpression --|> Expression
+AndExpression --|> Expression
+OrExpression --|> Expression
+NotExpression --|> Expression
+AndExpression o-- "1" Expression : _left
+AndExpression o-- "1" Expression : _right
+OrExpression o-- "1" Expression : _left
+OrExpression o-- "1" Expression : _right
+NotExpression o-- "1" Expression : _operand
+
+@enduml
