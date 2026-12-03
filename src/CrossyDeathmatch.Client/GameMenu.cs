@@ -1,43 +1,133 @@
 namespace CrossyDeathmatch.Client;
 
-public enum MenuEntryKind { Action, Toggle, Submenu, Label }
-
-/// <summary>One line of the in-game menu. Which fields mean anything depends on <see cref="Kind"/>.</summary>
-public class MenuEntry
+/// <summary>
+/// Composite: the component. One line of the in-game menu, whether it runs something, flips a setting, only says
+/// something, or opens a submenu; <see cref="GameMenu"/> works with all of them through this.
+/// Safe variant: adding and removing lines is only on <see cref="Menu"/>, so it can't be called on a leaf.
+/// </summary>
+public abstract class MenuComponent(string text)
 {
-    public string Text { get; init; } = "";
-    public MenuEntryKind Kind { get; init; }
+    public const float Padding = 16;
+    private static readonly Color Highlight = Color.FromArgb(95, 61, 196);
 
-    /// <summary>What an <see cref="MenuEntryKind.Action"/> does.</summary>
-    public Action? Run { get; init; }
+    public string Text { get; } = text;
 
-    /// <summary>Whether a <see cref="MenuEntryKind.Toggle"/> is on, and how to flip it.</summary>
-    public Func<bool>? IsOn { get; init; }
-    public Action? Flip { get; init; }
+    /// <summary>Whether ↑/↓ can stop on this line.</summary>
+    public virtual bool Selectable => true;
 
-    /// <summary>The lines of a <see cref="MenuEntryKind.Submenu"/>.</summary>
-    public List<MenuEntry> Entries { get; init; } = [];
+    /// <summary>Enter or → on this line.</summary>
+    public virtual void Activate(GameMenu menu) { }
+
+    public abstract void DrawRow(IRenderer renderer, RectangleF row, bool selected);
+
+    /// <summary>The width this line needs, without the panel's padding.</summary>
+    public virtual float Measure(IRenderer renderer) => renderer.MeasureText(Text, 11f).Width;
+
+    protected static void DrawText(IRenderer renderer, string text, RectangleF row, bool selected)
+    {
+        if (selected) renderer.FillRect(Highlight, row);
+        renderer.Text(text, 11f, Color.White, row.X + Padding, row.Y + 5);
+    }
+}
+
+/// <summary>Composite: a leaf that runs an action.</summary>
+public class MenuItem(string text, Action run) : MenuComponent(text)
+{
+    private readonly Action _run = run;
+
+    public override void Activate(GameMenu menu) => _run();
+
+    public override void DrawRow(IRenderer renderer, RectangleF row, bool selected) => DrawText(renderer, Text, row, selected);
+}
+
+/// <summary>Composite: a leaf that flips a setting and shows whether it is on.</summary>
+public class ToggleItem(string text, Func<bool> isOn, Action flip) : MenuComponent(text)
+{
+    private static readonly Color Accent = Color.FromArgb(255, 212, 59);
+
+    private readonly Func<bool> _isOn = isOn;
+    private readonly Action _flip = flip;
+
+    public override void Activate(GameMenu menu) => _flip();
+
+    public override void DrawRow(IRenderer renderer, RectangleF row, bool selected)
+    {
+        var on = _isOn();
+        DrawText(renderer, Text, row, selected);
+        renderer.Text(on ? "[on]" : "[off]", 11f, on ? Accent : Color.Gray, row.Right - Padding - 44, row.Y + 5, bold: true);
+    }
+
+    public override float Measure(IRenderer renderer) => base.Measure(renderer) + 60;
+}
+
+/// <summary>Composite: a leaf that only says something; ↑/↓ skip it.</summary>
+public class MenuLabel(string text) : MenuComponent(text)
+{
+    public override bool Selectable => false;
+
+    public override void DrawRow(IRenderer renderer, RectangleF row, bool selected) =>
+        renderer.Text(Text, 9.5f, Color.Gainsboro, row.X + Padding, row.Y + 7);
+
+    public override float Measure(IRenderer renderer) => renderer.MeasureText(Text, 9.5f).Width;
+}
+
+/// <summary>
+/// Composite: the composite. A submenu: a line in its parent, and a list of lines of its own, which may be submenus
+/// too. Drawing and measuring it means asking its lines; activating it opens it.
+/// </summary>
+public class Menu(string text) : MenuComponent(text)
+{
+    public const float RowHeight = 30;
+
+    private readonly List<MenuComponent> _children = [];
+
+    public int Count => _children.Count;
+
+    public void Add(MenuComponent child) => _children.Add(child);
+
+    public void Remove(MenuComponent child) => _children.Remove(child);
+
+    public MenuComponent GetChild(int index) => _children[index];
+
+    public override void Activate(GameMenu menu) => menu.Open(this);
+
+    public override void DrawRow(IRenderer renderer, RectangleF row, bool selected)
+    {
+        DrawText(renderer, Text, row, selected);
+        renderer.Text("▸", 11f, Color.Silver, row.Right - Padding - 14, row.Y + 5);
+    }
+
+    /// <summary>As wide as its widest line, all the way down through its submenus.</summary>
+    public override float Measure(IRenderer renderer) =>
+        Math.Max(base.Measure(renderer) + 30, _children.Select(c => c.Measure(renderer)).DefaultIfEmpty(0).Max());
+
+    /// <summary>Draws this submenu's lines, one row each, from the top of <paramref name="area"/>.</summary>
+    public void Draw(IRenderer renderer, RectangleF area, int selected)
+    {
+        for (var i = 0; i < _children.Count; i++)
+        {
+            _children[i].DrawRow(renderer, new RectangleF(area.X, area.Y + i * RowHeight, area.Width, RowHeight), i == selected);
+        }
+    }
 }
 
 /// <summary>
 /// The in-game menu (F1 during a round): an overlay drawn over the game screen, worked with the keyboard. The game
 /// keeps running underneath. ↑/↓ move, Enter or → opens or runs a line, ← or Backspace goes back, F1 or Esc closes it.
+/// Composite: the client. It builds the tree of <see cref="MenuComponent"/>s and only ever talks to them through it.
 /// </summary>
 public class GameMenu
 {
-    private const float RowHeight = 30;
     private const float TitleHeight = 36;
     private const float HintHeight = 30;
-    private const float Padding = 16;
     private const string Hint = "↑↓ move   Enter select   ← back   F1 close";
     private static readonly Color Panel = Color.FromArgb(230, 22, 26, 33);
-    private static readonly Color Selected = Color.FromArgb(95, 61, 196);
-    private static readonly Color Accent = Color.FromArgb(255, 212, 59);
 
     private readonly GameClient _client;
-    private readonly MenuEntry _spectate = new() { Text = "Spectate", Kind = MenuEntryKind.Submenu };
-    private readonly MenuEntry _root;
-    private readonly Stack<MenuEntry> _path = new();
+    private readonly Menu _spectate = new("Spectate");
+    private readonly MenuLabel _nobody = new("Only while you're out");
+    private readonly Menu _root;
+    private readonly Stack<Menu> _path = new();
     private int _selected;
 
     public GameMenu(GameClient client)
@@ -57,6 +147,13 @@ public class GameMenu
 
     public void Close() => _path.Clear();
 
+    /// <summary>Goes into a submenu, with the cursor on its first line that can be picked.</summary>
+    public void Open(Menu menu)
+    {
+        _path.Push(menu);
+        _selected = FirstSelectable(menu);
+    }
+
     /// <summary>While the menu is open it takes every key, so none of them reach the game underneath.</summary>
     public bool HandleKey(Keys key)
     {
@@ -72,8 +169,7 @@ public class GameMenu
                 Move(1);
                 break;
             case Keys.Enter or Keys.Right:
-                var menu = _path.Peek();
-                if (_selected >= 0) Activate(menu.Entries[_selected]);
+                if (_selected >= 0) _path.Peek().GetChild(_selected).Activate(this);
                 break;
             case Keys.Left or Keys.Back:
                 if (_path.Count > 1)
@@ -86,27 +182,29 @@ public class GameMenu
         return true;
     }
 
-    /// <summary>The runners the Spectate submenu offers to follow; empty when the player isn't spectating.</summary>
+    /// <summary>
+    /// The runners the Spectate submenu offers to follow; empty when the player isn't spectating. Runners who are out
+    /// are removed and new ones added, so the others keep their place under the cursor.
+    /// </summary>
     public void ShowRunners(IReadOnlyList<string> names)
     {
-        _spectate.Entries.Clear();
-        foreach (var name in names)
+        for (var i = _spectate.Count - 1; i >= 0; i--)
         {
-            _spectate.Entries.Add(new MenuEntry
-            {
-                Text = name,
-                Kind = MenuEntryKind.Action,
-                Run = () =>
-                {
-                    _client.Follow(name);
-                    Close();
-                },
-            });
+            var child = _spectate.GetChild(i);
+            if (child == _nobody ? names.Count > 0 : !names.Contains(child.Text)) _spectate.Remove(child);
         }
-        if (names.Count == 0) _spectate.Entries.Add(new MenuEntry { Text = "Only while you're out", Kind = MenuEntryKind.Label });
+        foreach (var name in names.Where(n => !Lists(_spectate, n)))
+        {
+            _spectate.Add(new MenuItem(name, () =>
+            {
+                _client.Follow(name);
+                Close();
+            }));
+        }
+        if (_spectate.Count == 0) _spectate.Add(_nobody);
 
         // The list can change under the player's cursor.
-        if (IsOpen && _path.Peek() == _spectate && (_selected >= _spectate.Entries.Count || !IsSelectable(_spectate.Entries[Math.Max(0, _selected)])))
+        if (IsOpen && _path.Peek() == _spectate && (_selected >= _spectate.Count || !_spectate.GetChild(Math.Max(0, _selected)).Selectable))
         {
             _selected = FirstSelectable(_spectate);
         }
@@ -118,130 +216,65 @@ public class GameMenu
         var title = string.Join("  ›  ", _path.Reverse().Select(m => m.Text));
 
         // As wide as the widest line anywhere in the menu, so it keeps its size going in and out of submenus.
-        var width = Math.Max(Width(renderer, _root), renderer.MeasureText(title, 9.5f, bold: true).Width) + 2 * Padding;
-        var height = TitleHeight + menu.Entries.Count * RowHeight + HintHeight;
+        var width = Math.Max(_root.Measure(renderer), renderer.MeasureText(title, 9.5f, bold: true).Width) + 2 * MenuComponent.Padding;
+        var height = TitleHeight + menu.Count * Menu.RowHeight + HintHeight;
         var panel = new RectangleF((screen.Width - width) / 2, (screen.Height - height) / 2, width, height);
 
         renderer.FillRect(Panel, panel);
-        renderer.Text(title, 9.5f, Color.Silver, panel.X + Padding, panel.Y + 10, bold: true);
-        for (var i = 0; i < menu.Entries.Count; i++)
-        {
-            var row = new RectangleF(panel.X, panel.Y + TitleHeight + i * RowHeight, panel.Width, RowHeight);
-            DrawRow(renderer, menu.Entries[i], row, i == _selected);
-        }
+        renderer.Text(title, 9.5f, Color.Silver, panel.X + MenuComponent.Padding, panel.Y + 10, bold: true);
+        menu.Draw(renderer, new RectangleF(panel.X, panel.Y + TitleHeight, panel.Width, menu.Count * Menu.RowHeight), _selected);
         renderer.TextCentered(Hint, 8f, Color.Gray, new RectangleF(panel.X, panel.Bottom - HintHeight, panel.Width, HintHeight));
     }
 
-    private MenuEntry Build() => new()
+    private Menu Build()
     {
-        Text = "Menu",
-        Kind = MenuEntryKind.Submenu,
-        Entries =
-        [
-            new MenuEntry { Text = "Resume", Kind = MenuEntryKind.Action, Run = Close },
-            new MenuEntry
-            {
-                Text = "Graphics",
-                Kind = MenuEntryKind.Submenu,
-                Entries =
-                [
-                    new MenuEntry { Text = "Wireframe (F3)", Kind = MenuEntryKind.Toggle, IsOn = () => _client.Wireframe, Flip = _client.ToggleWireframe },
-                ],
-            },
-            _spectate,
-            new MenuEntry
-            {
-                Text = "Help",
-                Kind = MenuEntryKind.Submenu,
-                Entries =
-                [
-                    new MenuEntry { Text = "Runner: W A S D or the arrow keys hop", Kind = MenuEntryKind.Label },
-                    new MenuEntry { Text = "Mastermind: 1-4 picks an ability, click the map to use it", Kind = MenuEntryKind.Label },
-                    new MenuEntry { Text = "Mastermind: Esc or right-click cancels, Z undoes", Kind = MenuEntryKind.Label },
-                    new MenuEntry { Text = "Out of lives: Tab follows the next runner", Kind = MenuEntryKind.Label },
-                    new MenuEntry { Text = "F3 wireframe, F1 this menu", Kind = MenuEntryKind.Label },
-                ],
-            },
-        ],
-    };
+        var graphics = new Menu("Graphics");
+        graphics.Add(new ToggleItem("Wireframe (F3)", () => _client.Wireframe, _client.ToggleWireframe));
 
-    private void Open(MenuEntry menu)
-    {
-        _path.Push(menu);
-        _selected = FirstSelectable(menu);
+        var help = new Menu("Help");
+        help.Add(new MenuLabel("Runner: W A S D or the arrow keys hop"));
+        help.Add(new MenuLabel("Mastermind: 1-4 picks an ability, click the map to use it"));
+        help.Add(new MenuLabel("Mastermind: Esc or right-click cancels, Z undoes"));
+        help.Add(new MenuLabel("Out of lives: Tab follows the next runner"));
+        help.Add(new MenuLabel("F3 wireframe, F1 this menu"));
+
+        var root = new Menu("Menu");
+        root.Add(new MenuItem("Resume", Close));
+        root.Add(graphics);
+        root.Add(_spectate);
+        root.Add(help);
+        return root;
     }
 
-    private void Activate(MenuEntry entry)
+    private static bool Lists(Menu menu, string text)
     {
-        switch (entry.Kind)
+        for (var i = 0; i < menu.Count; i++)
         {
-            case MenuEntryKind.Action:
-                entry.Run?.Invoke();
-                break;
-            case MenuEntryKind.Toggle:
-                entry.Flip?.Invoke();
-                break;
-            case MenuEntryKind.Submenu:
-                Open(entry);
-                break;
-            case MenuEntryKind.Label:
-                break;
+            if (menu.GetChild(i).Text == text) return true;
         }
+        return false;
     }
 
-    private static bool IsSelectable(MenuEntry entry) => entry.Kind switch
+    private static int FirstSelectable(Menu menu)
     {
-        MenuEntryKind.Label => false,
-        _ => true,
-    };
-
-    private static int FirstSelectable(MenuEntry menu) => menu.Entries.FindIndex(IsSelectable);
+        for (var i = 0; i < menu.Count; i++)
+        {
+            if (menu.GetChild(i).Selectable) return i;
+        }
+        return -1;
+    }
 
     /// <summary>Moves to the next selectable line up or down, going round; labels are skipped.</summary>
     private void Move(int step)
     {
-        var entries = _path.Peek().Entries;
+        var menu = _path.Peek();
         if (_selected < 0) return;
-        for (var i = 1; i <= entries.Count; i++)
+        for (var i = 1; i <= menu.Count; i++)
         {
-            var index = ((_selected + step * i) % entries.Count + entries.Count) % entries.Count;
-            if (!IsSelectable(entries[index])) continue;
+            var index = ((_selected + step * i) % menu.Count + menu.Count) % menu.Count;
+            if (!menu.GetChild(index).Selectable) continue;
             _selected = index;
             return;
         }
     }
-
-    private void DrawRow(IRenderer renderer, MenuEntry entry, RectangleF row, bool selected)
-    {
-        if (selected) renderer.FillRect(Selected, row);
-        var x = row.X + Padding;
-        var y = row.Y + 5;
-        switch (entry.Kind)
-        {
-            case MenuEntryKind.Action:
-                renderer.Text(entry.Text, 11f, Color.White, x, y);
-                break;
-            case MenuEntryKind.Toggle:
-                var on = entry.IsOn?.Invoke() == true;
-                renderer.Text(entry.Text, 11f, Color.White, x, y);
-                renderer.Text(on ? "[on]" : "[off]", 11f, on ? Accent : Color.Gray, row.Right - Padding - 44, y, bold: true);
-                break;
-            case MenuEntryKind.Submenu:
-                renderer.Text(entry.Text, 11f, Color.White, x, y);
-                renderer.Text("▸", 11f, Color.Silver, row.Right - Padding - 14, y);
-                break;
-            case MenuEntryKind.Label:
-                renderer.Text(entry.Text, 9.5f, Color.Gainsboro, x, y + 2);
-                break;
-        }
-    }
-
-    /// <summary>The width a line needs; a submenu needs as much as its widest line, all the way down.</summary>
-    private static float Width(IRenderer renderer, MenuEntry entry) => entry.Kind switch
-    {
-        MenuEntryKind.Toggle => renderer.MeasureText(entry.Text, 11f).Width + 60,
-        MenuEntryKind.Submenu => Math.Max(renderer.MeasureText(entry.Text, 11f).Width + 30, entry.Entries.Select(e => Width(renderer, e)).DefaultIfEmpty(0).Max()),
-        MenuEntryKind.Label => renderer.MeasureText(entry.Text, 9.5f).Width,
-        _ => renderer.MeasureText(entry.Text, 11f).Width,
-    };
 }

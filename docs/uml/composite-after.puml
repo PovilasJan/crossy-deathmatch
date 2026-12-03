@@ -24,49 +24,58 @@ class GameMenu {
   - _client : GameClient
   - _root : Menu
   - _spectate : Menu
+  - _nobody : MenuLabel
   - _path : Stack<Menu>
   - _selected : int
   + IsOpen : bool
   + Toggle() : void
+  + Close() : void
   + Open(menu : Menu) : void
   + HandleKey(key : Keys) : bool
   + Draw(renderer : IRenderer, screen : Size) : void
   + ShowRunners(names : IReadOnlyList<string>) : void
   - Build() : Menu
+  - {static} Lists(menu : Menu, text : string) : bool
+  - {static} FirstSelectable(menu : Menu) : int
+  - Move(step : int) : void
 }
 
 abstract class MenuComponent {
+  + {static} Padding : float = 16
   + Text : string
   + Selectable : bool
   + Activate(menu : GameMenu) : void
-  + {abstract} DrawRow(renderer : IRenderer, area : RectangleF, selected : bool) : void
+  + {abstract} DrawRow(renderer : IRenderer, row : RectangleF, selected : bool) : void
   + Measure(renderer : IRenderer) : float
+  # {static} DrawText(renderer : IRenderer, text : string, row : RectangleF, selected : bool) : void
 }
 
 class MenuItem {
   - _run : Action
   + Activate(menu : GameMenu) : void
-  + DrawRow(renderer : IRenderer, area : RectangleF, selected : bool) : void
+  + DrawRow(renderer : IRenderer, row : RectangleF, selected : bool) : void
 }
 class ToggleItem {
   - _isOn : Func<bool>
   - _flip : Action
   + Activate(menu : GameMenu) : void
-  + DrawRow(renderer : IRenderer, area : RectangleF, selected : bool) : void
+  + DrawRow(renderer : IRenderer, row : RectangleF, selected : bool) : void
   + Measure(renderer : IRenderer) : float
 }
 class MenuLabel {
   + Selectable : bool
-  + DrawRow(renderer : IRenderer, area : RectangleF, selected : bool) : void
+  + DrawRow(renderer : IRenderer, row : RectangleF, selected : bool) : void
+  + Measure(renderer : IRenderer) : float
 }
 class Menu {
+  + {static} RowHeight : float = 30
   - _children : List<MenuComponent>
   + Count : int
   + Add(child : MenuComponent) : void
   + Remove(child : MenuComponent) : void
   + GetChild(index : int) : MenuComponent
   + Activate(menu : GameMenu) : void
-  + DrawRow(renderer : IRenderer, area : RectangleF, selected : bool) : void
+  + DrawRow(renderer : IRenderer, row : RectangleF, selected : bool) : void
   + Measure(renderer : IRenderer) : float
   + Draw(renderer : IRenderer, area : RectangleF, selected : int) : void
 }
@@ -100,7 +109,8 @@ note bottom of Menu
   **Transparent variant (the defence change)**
   Move Add, Remove, GetChild and Count up to MenuComponent;
   in the leaves they throw NotSupportedException (Count is 0).
-  GameMenu then keeps Stack<MenuComponent> and Open(MenuComponent).
+  GameMenu then keeps Stack<MenuComponent>, and Open, Lists and
+  FirstSelectable take a MenuComponent.
   The client treats every node the same, but toggleItem.Add(x)
   now compiles and only fails when it runs.
 end note

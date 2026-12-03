@@ -206,8 +206,8 @@ Commit message: `Composite`. Open the pull request after this commit.
 1. In `MenuComponent`, add `virtual` `Add`, `Remove` and `GetChild` that throw
    `NotSupportedException`, and `virtual int Count => 0`.
 2. In `Menu`, mark those four `override`.
-3. In `GameMenu`, change `Stack<Menu>` to `Stack<MenuComponent>`, `Open(Menu)` to
-   `Open(MenuComponent)`, and `_spectate` to `MenuComponent`.
+3. In `GameMenu`, change `Stack<Menu>` to `Stack<MenuComponent>`, and the `Menu` parameter of `Open`,
+   `Lists` and `FirstSelectable` to `MenuComponent`. `_spectate` can become a `MenuComponent` too.
 4. Show the difference: `new ToggleItem(...).Add(x)` now compiles and throws when it runs. In the
    safe variant it is a compile error.
 
