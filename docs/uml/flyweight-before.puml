@@ -32,7 +32,9 @@ class ParticleSystem {
   + EmitFor(previous : GameState, current : GameState) : void
   + Update(dt : float) : void
   + Draw(renderer : IRenderer, cell : Func<float, float, RectangleF>) : void
-  - Create(kind : ParticleKind, x : float, lane : float) : Particle
+  - {static} Create(kind : ParticleKind, x : float, lane : float) : Particle
+  - {static} Fade(from : Color, to : Color) : Color[]
+  - {static} Curve(from : float, to : float) : float[]
 }
 
 class Particle {
@@ -61,7 +63,6 @@ enum ParticleKind <<enumeration>> {
 enum ParticleShape <<enumeration>> {
   Square
   Circle
-  Streak
 }
 
 class GameMenu
@@ -77,8 +78,9 @@ GameMenu ..> ParticleSystem : <<use>>\n(Particles on/off)
 
 note right of Particle
   **Problem (no Flyweight yet)**
-  Create switches on the kind and builds a new colour fade
-  (16 colours) and size curve (16 sizes) for every particle,
+  Create switches on the kind and calls Fade and Curve, which
+  build a new colour fade (16 colours) and size curve (16 sizes)
+  for every particle,
   with the same lifetime, gravity, drag and shape as every
   other particle of that kind. About 0.5 KB per particle is
   the same for the whole kind: 10,000 dust puffs hold

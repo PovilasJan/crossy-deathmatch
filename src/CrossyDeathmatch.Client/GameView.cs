@@ -33,6 +33,9 @@ public abstract class GameView(IReadOnlyList<(string Text, long At)> messages)
     /// <summary>Set by the form before every frame, because a renderer wraps that frame's <see cref="Graphics"/>.</summary>
     public IRenderer Renderer { get; set; } = null!;
 
+    /// <summary>Drawn over the map and the runners, under the name tags.</summary>
+    public ParticleSystem? Particles { get; set; }
+
     /// <summary>The size of the drawing area in pixels, as of the last frame.</summary>
     protected Size Screen { get; private set; }
 
@@ -58,6 +61,7 @@ public abstract class GameView(IReadOnlyList<(string Text, long At)> messages)
         foreach (var lane in state.Lanes) DrawLane(lane, elapsed, now);
         var runners = state.Players.Where(p => !p.IsMastermind && !p.Out).OrderByDescending(p => p.Lane).ToList();
         foreach (var runner in runners) DrawRunner(runner, now);
+        Particles?.Draw(Renderer, (x, lane) => Cell(x, lane));
 
         // Shade everything outside the 13 playable columns.
         Renderer.FillRect(Color.FromArgb(75, 0, 0, 0), new RectangleF(0, 0, Math.Max(0, _left), Screen.Height));

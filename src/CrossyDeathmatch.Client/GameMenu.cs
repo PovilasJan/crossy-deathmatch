@@ -230,6 +230,7 @@ public class GameMenu
     {
         var graphics = new Menu("Graphics");
         graphics.Add(new ToggleItem("Wireframe (F3)", () => _client.Wireframe, _client.ToggleWireframe));
+        graphics.Add(new ToggleItem("Particles", () => _client.Particles.Enabled, () => _client.Particles.Enabled = !_client.Particles.Enabled));
 
         var help = new Menu("Help");
         help.Add(new MenuLabel("Runner: W A S D or the arrow keys hop"));

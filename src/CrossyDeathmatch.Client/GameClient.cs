@@ -19,6 +19,7 @@ public class GameClient : IAsyncDisposable
     private readonly GameMenu _menu;
 
     private long _stateReceivedAt;
+    private long _lastTickAt = Environment.TickCount64;
     private ScreenState _screen;
     private bool _wireframe;
 
@@ -31,6 +32,7 @@ public class GameClient : IAsyncDisposable
         RunnerView = new RunnerView(Server, _messages);
         MastermindView = new MastermindView(Server, _messages);
         SpectatorView = new SpectatorView(_messages);
+        RunnerView.Particles = MastermindView.Particles = SpectatorView.Particles = Particles;
         _menu = new GameMenu(this);
         _screen = new DisconnectedScreen(this);
 
@@ -57,6 +59,9 @@ public class GameClient : IAsyncDisposable
 
     /// <summary>The latest server messages, oldest first, with when each arrived.</summary>
     public IReadOnlyList<(string Text, long At)> Messages => _messages;
+
+    /// <summary>The effects drawn over the map; the menu switches them on and off.</summary>
+    public ParticleSystem Particles { get; } = new();
 
     // ---- for the screens ----
 
@@ -139,8 +144,14 @@ public class GameClient : IAsyncDisposable
         if (!_menu.IsOpen) _screen.HandleMouseDown(e);
     }
 
-    /// <summary>Called every frame while the game screen is up.</summary>
-    public void Tick() => _screen.Tick(Environment.TickCount64);
+    /// <summary>Called every frame while the game screen is up. Particles move every frame, not on every state.</summary>
+    public void Tick()
+    {
+        var now = Environment.TickCount64;
+        Particles.Update(Math.Min(0.1f, (now - _lastTickAt) / 1000f));
+        _lastTickAt = now;
+        _screen.Tick(now);
+    }
 
     /// <summary>Draws one frame of the current game screen.</summary>
     public void Draw(Graphics graphics, Size screen)
@@ -163,6 +174,7 @@ public class GameClient : IAsyncDisposable
 
     private void OnState(GameState state)
     {
+        Particles.EmitFor(State, state);
         State = state;
         _stateReceivedAt = Environment.TickCount64;
         _screen.OnState(state);
