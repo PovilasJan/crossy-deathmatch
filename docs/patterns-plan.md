@@ -109,7 +109,7 @@ Commit message: `State`. Open the pull request after this commit.
 **Code**
 
 - **New `ScreenStates.cs`:**
-  - `ScreenState` (abstract): `ShowsLobby`, `Enter`, `OnState`, `OnDisconnected`, `Tick`, `HandleKey`,
+  - `ScreenState` (abstract): `ShowsLobby`, `Enter`, `OnConnect`, `OnState`, `OnDisconnected`, `Tick`, `HandleKey`,
     `HandleMouseDown`, `HandleMouseMove`, `Draw`. Every one is virtual and does nothing, so a state
     overrides only what it handles.
   - `ConnectedScreen` (abstract): `OnDisconnected` moves to `Reconnecting`. It is the "Connected"

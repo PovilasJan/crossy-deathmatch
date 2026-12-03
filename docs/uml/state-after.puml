@@ -21,7 +21,6 @@ class MainForm {
 }
 
 class GameClient {
-  - _server : IGameServer
   - _screen : ScreenState
   + State : GameState [0..1]
   + Me : Player [0..1]
@@ -51,6 +50,7 @@ abstract class ScreenState {
   # Client : GameClient
   + ShowsLobby : bool
   + Enter() : void
+  + OnConnect() : void
   + OnState(state : GameState) : void
   + OnDisconnected() : void
   + Tick(now : long) : void
@@ -65,9 +65,10 @@ class DisconnectedScreen {
   + OnState(state : GameState) : void
 }
 class ReconnectingScreen {
-  - _tries : int
+  - {static} Tries : int = 3
   + ShowsLobby : bool
   + Enter() : void
+  + OnConnect() : void
   + OnState(state : GameState) : void
   - RetryAsync() : Task
 }
@@ -125,7 +126,7 @@ SpectatorView --|> GameView
 
 MainForm --> "1" GameClient : -_client
 GameClient --> "1" ScreenState : -_screen
-GameClient --> "1" IGameServer : -_server
+GameClient --> "1" IGameServer : ~Server
 ScreenState --> "1" GameClient : #Client
 PlayingScreen --> "1" GameView : -_view
 SpectatingScreen ..> SpectatorView : <<use>>
