@@ -158,13 +158,15 @@ Backspace goes back, F1 or Esc closes the menu. Keyboard only.
   `Submenu`, `Label`). `GameMenu` builds the tree, keeps the path of open submenus and the selected
   row, and switches on `Kind` to activate an entry, to skip labels, to draw a row and to measure the
   panel width (this is the code step 4 replaces).
-- **`ScreenStates.cs`:** `ScreenState.AllowsMenu`, true only for `PlayingScreen` and `SpectatingScreen`.
+- **`ScreenStates.cs`:** `ScreenState.AllowsMenu`, true only for `PlayingScreen` and `SpectatingScreen`,
+  and `ScreenState.CanFollow`, true only for `SpectatingScreen` (whether the Spectate submenu lists
+  runners). Switching to a screen without the menu closes it.
 - **`GameClient.cs`**
   - **Input:** F1 opens or closes the menu when `_screen.AllowsMenu`. While it is open it gets every
     key, and mouse clicks are dropped, so nothing reaches the Mastermind's abilities underneath.
   - **Drawing:** the menu is drawn last.
   - **Spectate list:** `OnState` passes the names of the runners still in play to
-    `_menu.ShowRunners(...)`.
+    `_menu.ShowRunners(...)` when `_screen.CanFollow`, and an empty list otherwise.
   - **For the menu entries:** a public `Wireframe` getter, and a new `Follow(name)` (on `GameClient` and
     `SpectatorView`).
 

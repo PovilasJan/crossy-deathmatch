@@ -52,6 +52,9 @@ public class SpectatorView(IReadOnlyList<(string Text, long At)> messages) : Gam
         _following = null;
     }
 
+    /// <summary>Follows that runner, if they're still in play when the next frame is drawn.</summary>
+    public void Follow(string name) => _following = name;
+
     /// <summary>Follows the runner after the current one, in join order, going round.</summary>
     public void FollowNext(GameState state)
     {

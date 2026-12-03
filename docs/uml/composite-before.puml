@@ -27,6 +27,7 @@ class GameClient {
 
 abstract class ScreenState {
   + AllowsMenu : bool
+  + CanFollow : bool
 }
 
 class GameMenu {
@@ -37,14 +38,18 @@ class GameMenu {
   - _selected : int
   + IsOpen : bool
   + Toggle() : void
+  + Close() : void
   + HandleKey(key : Keys) : bool
   + Draw(renderer : IRenderer, screen : Size) : void
   + ShowRunners(names : IReadOnlyList<string>) : void
   - Build() : MenuEntry
+  - Open(menu : MenuEntry) : void
   - Activate(entry : MenuEntry) : void
-  - IsSelectable(entry : MenuEntry) : bool
-  - DrawRow(renderer : IRenderer, entry : MenuEntry, area : RectangleF, selected : bool) : void
-  - Width(renderer : IRenderer, entry : MenuEntry) : float
+  - {static} IsSelectable(entry : MenuEntry) : bool
+  - {static} FirstSelectable(menu : MenuEntry) : int
+  - Move(step : int) : void
+  - DrawRow(renderer : IRenderer, entry : MenuEntry, row : RectangleF, selected : bool) : void
+  - {static} Width(renderer : IRenderer, entry : MenuEntry) : float
 }
 
 class MenuEntry {

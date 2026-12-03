@@ -16,6 +16,8 @@ public class GameClient : IAsyncDisposable
 {
     private readonly List<(string Text, long At)> _messages = [];
 
+    private readonly GameMenu _menu;
+
     private long _stateReceivedAt;
     private ScreenState _screen;
     private bool _wireframe;
@@ -29,6 +31,7 @@ public class GameClient : IAsyncDisposable
         RunnerView = new RunnerView(Server, _messages);
         MastermindView = new MastermindView(Server, _messages);
         SpectatorView = new SpectatorView(_messages);
+        _menu = new GameMenu(this);
         _screen = new DisconnectedScreen(this);
 
         Server.StateReceived += state => onUi(() => OnState(state));
@@ -76,6 +79,7 @@ public class GameClient : IAsyncDisposable
     internal void SetScreen(ScreenState next)
     {
         _screen = next;
+        if (!next.AllowsMenu) _menu.Close();
         next.Enter();
         ScreenChanged?.Invoke();
     }
@@ -105,15 +109,35 @@ public class GameClient : IAsyncDisposable
 
     // ---- the game screen ----
 
+    public bool Wireframe => _wireframe;
+
     /// <summary>Switches between the normal look and the wireframe debug look.</summary>
     public void ToggleWireframe() => _wireframe = !_wireframe;
 
-    /// <summary>Returns false for keys the current screen doesn't use.</summary>
-    public bool HandleKey(Keys key) => _screen.HandleKey(key);
+    /// <summary>The runner a player who is out follows.</summary>
+    public void Follow(string name) => SpectatorView.Follow(name);
+
+    /// <summary>
+    /// Returns false for keys the current screen doesn't use. F1 opens and closes the menu where the screen allows
+    /// it; while it is open it gets every key, so nothing reaches the game underneath.
+    /// </summary>
+    public bool HandleKey(Keys key)
+    {
+        if (key == Keys.F1 && (_menu.IsOpen || _screen.AllowsMenu))
+        {
+            _menu.Toggle();
+            return true;
+        }
+        return _menu.IsOpen ? _menu.HandleKey(key) : _screen.HandleKey(key);
+    }
 
     public void HandleMouseMove(Point location) => _screen.HandleMouseMove(location);
 
-    public void HandleMouseDown(MouseEventArgs e) => _screen.HandleMouseDown(e);
+    /// <summary>Clicks are dropped while the menu is open, so they can't fire an ability under it.</summary>
+    public void HandleMouseDown(MouseEventArgs e)
+    {
+        if (!_menu.IsOpen) _screen.HandleMouseDown(e);
+    }
 
     /// <summary>Called every frame while the game screen is up.</summary>
     public void Tick() => _screen.Tick(Environment.TickCount64);
@@ -130,6 +154,7 @@ public class GameClient : IAsyncDisposable
         // A renderer wraps one frame's Graphics, so a new one is made for every frame.
         IRenderer renderer = _wireframe ? new WireframeRenderer(graphics) : new GdiRenderer(graphics);
         _screen.Draw(renderer, now, elapsed, screen);
+        if (_menu.IsOpen) _menu.Draw(renderer, screen);
     }
 
     public ValueTask DisposeAsync() => Server.DisposeAsync();
@@ -141,6 +166,9 @@ public class GameClient : IAsyncDisposable
         State = state;
         _stateReceivedAt = Environment.TickCount64;
         _screen.OnState(state);
+        _menu.ShowRunners(_screen.CanFollow
+            ? state.Players.Where(p => !p.IsMastermind && !p.Out).Select(p => p.Name).ToList()
+            : []);
         StateChanged?.Invoke();
     }
 

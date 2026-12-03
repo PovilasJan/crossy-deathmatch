@@ -15,6 +15,12 @@ public abstract class ScreenState(GameClient client)
     /// <summary>The window shows the lobby panel, not the game screen.</summary>
     public virtual bool ShowsLobby => false;
 
+    /// <summary>F1 opens the in-game menu on this screen.</summary>
+    public virtual bool AllowsMenu => false;
+
+    /// <summary>The menu's Spectate submenu lists the runners to follow.</summary>
+    public virtual bool CanFollow => false;
+
     /// <summary>Called once, when the client switches to this screen.</summary>
     public virtual void Enter() { }
 
@@ -120,6 +126,8 @@ public class PlayingScreen(GameClient client, GameView view) : ConnectedScreen(c
 {
     private readonly GameView _view = view;
 
+    public override bool AllowsMenu => true;
+
     public override void Enter() => _view.Reset();
 
     public override void OnState(GameState state)
@@ -145,6 +153,10 @@ public class PlayingScreen(GameClient client, GameView view) : ConnectedScreen(c
 /// <summary>Out of lives while others are still in: follows one of them; Tab switches to the next.</summary>
 public class SpectatingScreen(GameClient client) : ConnectedScreen(client)
 {
+    public override bool AllowsMenu => true;
+
+    public override bool CanFollow => true;
+
     public override void Enter() => Client.SpectatorView.Reset();
 
     public override void OnState(GameState state)
