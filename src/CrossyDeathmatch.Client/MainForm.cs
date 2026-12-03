@@ -1,9 +1,9 @@
 namespace CrossyDeathmatch.Client;
 
 /// <summary>
-/// The client window: the <see cref="LobbyPanel"/> between rounds, and during a round the game screen. Both reach
-/// the game only through the <see cref="GameClient"/> facade; the window passes it input and asks it to draw each
-/// frame, without knowing which role's view or which renderer (F3 switches it) does the work.
+/// The client window: the <see cref="LobbyPanel"/> between rounds, and during a round and its results the game
+/// screen. Both reach the game only through the <see cref="GameClient"/> facade; the window passes it input, ticks
+/// it and asks it to draw each frame, without knowing which screen, view or renderer (F3 switches it) does the work.
 /// </summary>
 public class MainForm : Form
 {
@@ -39,8 +39,12 @@ public class MainForm : Form
         _lobby = new LobbyPanel(_client, server, name);
         Controls.Add(_lobby);
 
-        _client.StateChanged += OnStateChanged;
-        _frameTimer.Tick += (_, _) => Invalidate();
+        _client.ScreenChanged += OnScreenChanged;
+        _frameTimer.Tick += (_, _) =>
+        {
+            _client.Tick();
+            Invalidate();
+        };
     }
 
     /// <summary>The server's events arrive on a background thread; controls may only be touched on the UI thread.</summary>
@@ -57,14 +61,14 @@ public class MainForm : Form
         }
     }
 
-    /// <summary>The game screen while a round this player is in is running, the lobby otherwise.</summary>
-    private void OnStateChanged()
+    /// <summary>The lobby while the client's screen is one of the lobby's, the game screen otherwise.</summary>
+    private void OnScreenChanged()
     {
-        var playing = _client.Playing;
-        if (playing == _lobby.Visible)
+        var game = !_client.ShowsLobby;
+        if (game == _lobby.Visible)
         {
-            _lobby.Visible = !playing;
-            if (playing)
+            _lobby.Visible = !game;
+            if (game)
             {
                 ActiveControl = null;
                 _frameTimer.Start();

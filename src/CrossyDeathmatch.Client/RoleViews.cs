@@ -2,7 +2,7 @@ using CrossyDeathmatch.Shared;
 
 namespace CrossyDeathmatch.Client;
 
-/// <summary>A runner's screen: a close-up that follows them, their lives, and hopping. Once out, they watch the whole field.</summary>
+/// <summary>A runner's screen: a close-up that follows them, their lives, and hopping. Once out, they get the <see cref="SpectatorView"/>.</summary>
 public class RunnerView(IGameServer server, IReadOnlyList<(string Text, long At)> messages) : GameView(messages)
 {
     private readonly IGameServer _server = server;
@@ -23,7 +23,7 @@ public class RunnerView(IGameServer server, IReadOnlyList<(string Text, long At)
     }
 
     protected override (float Bottom, float Tile) CameraTarget(GameState state, Player me) =>
-        me.Out ? Overview(state) : (me.Lane - 3f, Math.Min(MaxTile, Screen.Height / 11f));
+        (me.Lane - 3f, Math.Min(MaxTile, Screen.Height / 11f));
 
     protected override void DrawRoleHud(Player me, long now)
     {
@@ -31,13 +31,57 @@ public class RunnerView(IGameServer server, IReadOnlyList<(string Text, long At)
         Renderer.Text(me.Animal.ToString().ToUpperInvariant(), 9.5f, Color.White, StatusBox.X + 48, StatusBox.Y + 4, bold: true);
         Renderer.Text(new string('♥', Math.Max(0, me.Lives)), 11f, Color.FromArgb(232, 54, 74), StatusBox.X + 48, StatusBox.Y + 20);
 
-        var hint = me.Out ? "You're out. Watch the others finish the round."
-            : me.RespawnAt > 0 ? "Respawning..."
-            : "Hop with W A S D or the arrow keys";
+        var hint = me.RespawnAt > 0 ? "Respawning..." : "Hop with W A S D or the arrow keys";
         var hintBox = new RectangleF(Screen.Width / 2f - 200, Screen.Height - 46, 400, 32);
         Renderer.FillRect(HudPanel, hintBox);
         Renderer.TextCentered(hint, 9.5f, Color.White, hintBox);
     }
+}
+
+/// <summary>
+/// The screen of a runner who is out: a close-up that follows one of the runners still in play. Tab (handled by
+/// <see cref="GameClient"/>, which has the state) switches to the next one.
+/// </summary>
+public class SpectatorView(IReadOnlyList<(string Text, long At)> messages) : GameView(messages)
+{
+    private string? _following;
+
+    public override void Reset()
+    {
+        base.Reset();
+        _following = null;
+    }
+
+    /// <summary>Follows the runner after the current one, in join order, going round.</summary>
+    public void FollowNext(GameState state)
+    {
+        var names = InPlay(state).Select(r => r.Name).ToList();
+        if (names.Count == 0) return;
+        _following = names[(names.IndexOf(_following ?? "") + 1) % names.Count];
+    }
+
+    /// <summary>Keeps to the same runner while they're in play; once they're out too, the first one still in.</summary>
+    protected override (float Bottom, float Tile) CameraTarget(GameState state, Player me)
+    {
+        var inPlay = InPlay(state);
+        var runner = inPlay.FirstOrDefault(r => r.Name == _following) ?? inPlay.FirstOrDefault();
+        _following = runner?.Name;
+        return runner != null ? (runner.Lane - 3f, Math.Min(MaxTile, Screen.Height / 11f)) : Overview(state);
+    }
+
+    protected override void DrawRoleHud(Player me, long now)
+    {
+        DrawAnimal(me.Animal, new RectangleF(StatusBox.X + 6, StatusBox.Y + 4, 36, 36), 110);
+        Renderer.Text("SPECTATING", 9.5f, Color.White, StatusBox.X + 48, StatusBox.Y + 4, bold: true);
+        Renderer.Text(_following ?? "the whole field", 8f, Color.Gainsboro, StatusBox.X + 48, StatusBox.Y + 24);
+
+        var hint = _following != null ? "You're out. Tab follows the next runner" : "You're out. Watch the others finish the round.";
+        var hintBox = new RectangleF(Screen.Width / 2f - 200, Screen.Height - 46, 400, 32);
+        Renderer.FillRect(HudPanel, hintBox);
+        Renderer.TextCentered(hint, 9.5f, Color.White, hintBox);
+    }
+
+    private static List<Player> InPlay(GameState state) => state.Players.Where(p => !p.IsMastermind && !p.Out).ToList();
 }
 
 /// <summary>The Mastermind's screen: the whole field, the ability bar, and aiming abilities with the mouse.</summary>
