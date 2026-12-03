@@ -270,10 +270,11 @@ Commit message: `Flyweight`. Open the pull request after this commit.
   - `ParticleSystem` asks the factory for the type and draws with `p.Type.Draw(...)`.
 - **New `ParticleBenchmark.cs`:** `Run(count)` measures both modes and returns one `Measurement` each;
   `Save` writes the table next to the client exe.
-- **`GameMenu.cs`:** Graphics ▸ Flyweight [on/off], Graphics ▸ Particle stats [on/off], and Run particle
-  benchmark (shows the table on screen and saves it).
-- **`GameView.cs`:** the stats box: particles alive, `ParticleType` objects, managed memory
-  (`GC.GetTotalMemory(false)`), gen-0 collections.
+- **`GameMenu.cs`:** Graphics ▸ Flyweight [on/off], Graphics ▸ Particle stats [on/off], and a Benchmark
+  submenu: its Run line measures, then shows one line per mode under it (old results are removed, new
+  ones added) and saves the table as `particle-benchmark.md` next to the client exe.
+- **`GameView.cs`:** the stats box: particles alive, the `ParticleType` objects they point to
+  (`ParticleSystem.TypesInUse`), managed memory (`GC.GetTotalMemory(false)`), gen-0 collections.
 - Optional: `--flyweight false` in `MainForm.Main`, like the server's `--deep-copy`.
 
 **How the benchmark measures**
@@ -284,12 +285,14 @@ Commit message: `Flyweight`. Open the pull request after this commit.
    dotnet run -c Release --project src/CrossyDeathmatch.Client
    ```
 
-2. Warm up once with 1,000 particles, so JIT compiling isn't measured.
+2. Warm up by running both modes once at the full size, so JIT compiling isn't measured. A 1,000-particle
+   warm-up wasn't enough: the first real run came out up to three times slower.
 3. For each mode:
    - Run `GC.Collect()` and `GC.WaitForPendingFinalizers()`, then record `GC.GetTotalMemory(true)` and
      `GC.CollectionCount(0)`.
    - Create 100,000 particles of all four kinds, with a `Stopwatch` around it.
-   - Run 30 updates of 1/60 s, with a `Stopwatch` around them.
+   - Run 30 updates of 1/200 s, with a `Stopwatch` around them. That is 0.15 s in all, shorter than any
+     particle lives, so none are removed before the memory is measured.
    - Record `GC.GetTotalMemory(true)` again while the particles are still alive (`GC.KeepAlive`).
 4. The client is a `WinExe`, so `Console.WriteLine` shows nothing. The results go on screen and into
    the file.

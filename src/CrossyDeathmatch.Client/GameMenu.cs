@@ -121,6 +121,8 @@ public class GameMenu
     private const float TitleHeight = 36;
     private const float HintHeight = 30;
     private const string Hint = "↑↓ move   Enter select   ← back   F1 close";
+    private const int BenchmarkParticles = 100_000;
+    private const string BenchmarkFile = "particle-benchmark.md";
     private static readonly Color Panel = Color.FromArgb(230, 22, 26, 33);
 
     private readonly GameClient _client;
@@ -231,6 +233,11 @@ public class GameMenu
         var graphics = new Menu("Graphics");
         graphics.Add(new ToggleItem("Wireframe (F3)", () => _client.Wireframe, _client.ToggleWireframe));
         graphics.Add(new ToggleItem("Particles", () => _client.Particles.Enabled, () => _client.Particles.Enabled = !_client.Particles.Enabled));
+        graphics.Add(new ToggleItem("Flyweight", () => _client.Particles.Types.UseFlyweight, () => _client.Particles.Types.UseFlyweight = !_client.Particles.Types.UseFlyweight));
+        graphics.Add(new ToggleItem("Particle stats", () => _client.Particles.ShowStats, () => _client.Particles.ShowStats = !_client.Particles.ShowStats));
+
+        var benchmark = new Menu("Benchmark");
+        benchmark.Add(new MenuItem($"Run with {BenchmarkParticles:N0} particles", () => RunBenchmark(benchmark)));
 
         var help = new Menu("Help");
         help.Add(new MenuLabel("Runner: W A S D or the arrow keys hop"));
@@ -243,8 +250,22 @@ public class GameMenu
         root.Add(new MenuItem("Resume", Close));
         root.Add(graphics);
         root.Add(_spectate);
+        root.Add(benchmark);
         root.Add(help);
         return root;
+    }
+
+    /// <summary>
+    /// Measures the particles with and without the flyweight (the window waits a second or two meanwhile), shows the
+    /// results under the Run line in place of the last ones, and saves them next to the client.
+    /// </summary>
+    private static void RunBenchmark(Menu benchmark)
+    {
+        var results = ParticleBenchmark.Run(BenchmarkParticles);
+        ParticleBenchmark.Save(results, Path.Combine(AppContext.BaseDirectory, BenchmarkFile));
+        while (benchmark.Count > 1) benchmark.Remove(benchmark.GetChild(1));
+        foreach (var result in results) benchmark.Add(new MenuLabel(ParticleBenchmark.Describe(result)));
+        benchmark.Add(new MenuLabel($"Saved as {BenchmarkFile} next to the client"));
     }
 
     private static bool Lists(Menu menu, string text)

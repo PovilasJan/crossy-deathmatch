@@ -341,8 +341,30 @@ public abstract class GameView(IReadOnlyList<(string Text, long At)> messages)
         // Who you are, and what you can do.
         Renderer.FillRect(HudPanel, StatusBox);
         DrawRoleHud(me, now);
+        if (Particles is { ShowStats: true } particles) DrawParticleStats(particles);
 
         // Recent messages.
+        DrawMessages(height);
+    }
+
+    /// <summary>Under the status box: what the Flyweight saves, live (Graphics ▸ Particle stats in the F1 menu).</summary>
+    private void DrawParticleStats(ParticleSystem particles)
+    {
+        string[] lines =
+        [
+            $"Particles: {particles.Count}",
+            $"ParticleType objects in use: {particles.TypesInUse}",
+            $"Flyweight: {(particles.Types.UseFlyweight ? "on" : "off")}",
+            $"Managed memory: {GC.GetTotalMemory(false) / (1024.0 * 1024.0):0.0} MB",
+            $"Gen-0 GCs so far: {GC.CollectionCount(0)}",
+        ];
+        var box = new RectangleF(StatusBox.X, StatusBox.Bottom + 8, StatusBox.Width, 16 + lines.Length * 17);
+        Renderer.FillRect(HudPanel, box);
+        for (var i = 0; i < lines.Length; i++) Renderer.Text(lines[i], 8f, Color.White, box.X + 12, box.Y + 8 + i * 17);
+    }
+
+    private void DrawMessages(float height)
+    {
         var messageY = height - 150f;
         foreach (var (text, _) in _messages.Where(m => Environment.TickCount64 - m.At < 4000).TakeLast(4).Reverse())
         {

@@ -22,15 +22,16 @@ class GameClient {
 
 abstract class GameView {
   + Particles : ParticleSystem [0..1]
-  - DrawParticleStats() : void
+  - DrawParticleStats(particles : ParticleSystem) : void
 }
 
 class ParticleSystem {
-  - _types : ParticleTypeFactory
   - _particles : List<Particle>
+  + Types : ParticleTypeFactory {readOnly}
   + Enabled : bool
+  + ShowStats : bool
   + Count : int
-  + Types : ParticleTypeFactory
+  + TypesInUse : int
   + Emit(kind : ParticleKind, x : float, lane : float, count : int) : void
   + EmitFor(previous : GameState, current : GameState) : void
   + Update(dt : float) : void
@@ -61,6 +62,9 @@ class ParticleType {
   + Gravity : float {readOnly}
   + Drag : float {readOnly}
   + Shape : ParticleShape {readOnly}
+  + SpreadX : float {readOnly}
+  + RiseMin : float {readOnly}
+  + RiseMax : float {readOnly}
   - _colors : Color[16] {readOnly}
   - _sizes : float[16] {readOnly}
   + ColorAt(t : float) : Color
@@ -69,7 +73,9 @@ class ParticleType {
 }
 
 class ParticleBenchmark <<utility>> {
+  + {static} Updates : int = 30
   + {static} Run(count : int) : IReadOnlyList<Measurement>
+  + {static} Describe(m : Measurement) : string
   + {static} Save(results : IReadOnlyList<Measurement>, path : string) : void
   - {static} Measure(useFlyweight : bool, count : int) : Measurement
 }
@@ -90,7 +96,10 @@ enum ParticleKind <<enumeration>> {
   Feather
   Debris
 }
-enum ParticleShape <<enumeration>>
+enum ParticleShape <<enumeration>> {
+  Square
+  Circle
+}
 
 class GameMenu
 interface IRenderer <<interface>>
@@ -112,7 +121,7 @@ GameMenu ..> ParticleSystem : <<use>>\n(Particles, Flyweight, stats,\nRun benchm
 note top of ParticleType
   **Flyweight**
   Flyweight: ParticleType (intrinsic state, shared and never changed:
-  colour fade, size curve, lifetime, gravity, drag, shape)
+  colour fade, size curve, lifetime, gravity, drag, shape, how hard it is thrown)
   FlyweightFactory: ParticleTypeFactory (one cached ParticleType per kind;
   with UseFlyweight = false it builds a new one on every Get, like before)
   Context: Particle (extrinsic state: position, velocity, age)
@@ -124,8 +133,8 @@ note bottom of ParticleBenchmark
   **Measurements**
   Run measures both modes: memory (GC.GetTotalMemory(true) before and after,
   particles kept alive), time to create N particles and to update them,
-  and gen-0 garbage collections. The F1 menu shows the table and Save
-  writes it next to the client exe.
+  and gen-0 garbage collections. F1 menu > Benchmark runs it, shows a line
+  per mode, and Save writes the Markdown table next to the client exe.
 end note
 
 @enduml
