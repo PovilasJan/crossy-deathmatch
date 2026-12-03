@@ -33,6 +33,9 @@ public abstract class GameView(IReadOnlyList<(string Text, long At)> messages)
     /// <summary>Set by the form before every frame, because a renderer wraps that frame's <see cref="Graphics"/>.</summary>
     public IRenderer Renderer { get; set; } = null!;
 
+    /// <summary>Drawn over the map and the runners, under the name tags.</summary>
+    public ParticleSystem? Particles { get; set; }
+
     /// <summary>The size of the drawing area in pixels, as of the last frame.</summary>
     protected Size Screen { get; private set; }
 
@@ -58,6 +61,7 @@ public abstract class GameView(IReadOnlyList<(string Text, long At)> messages)
         foreach (var lane in state.Lanes) DrawLane(lane, elapsed, now);
         var runners = state.Players.Where(p => !p.IsMastermind && !p.Out).OrderByDescending(p => p.Lane).ToList();
         foreach (var runner in runners) DrawRunner(runner, now);
+        Particles?.Draw(Renderer, (x, lane) => Cell(x, lane));
 
         // Shade everything outside the 13 playable columns.
         Renderer.FillRect(Color.FromArgb(75, 0, 0, 0), new RectangleF(0, 0, Math.Max(0, _left), Screen.Height));
@@ -337,8 +341,30 @@ public abstract class GameView(IReadOnlyList<(string Text, long At)> messages)
         // Who you are, and what you can do.
         Renderer.FillRect(HudPanel, StatusBox);
         DrawRoleHud(me, now);
+        if (Particles is { ShowStats: true } particles) DrawParticleStats(particles);
 
         // Recent messages.
+        DrawMessages(height);
+    }
+
+    /// <summary>Under the status box: what the Flyweight saves, live (Graphics ▸ Particle stats in the F1 menu).</summary>
+    private void DrawParticleStats(ParticleSystem particles)
+    {
+        string[] lines =
+        [
+            $"Particles: {particles.Count}",
+            $"ParticleType objects in use: {particles.TypesInUse}",
+            $"Flyweight: {(particles.Types.UseFlyweight ? "on" : "off")}",
+            $"Managed memory: {GC.GetTotalMemory(false) / (1024.0 * 1024.0):0.0} MB",
+            $"Gen-0 GCs so far: {GC.CollectionCount(0)}",
+        ];
+        var box = new RectangleF(StatusBox.X, StatusBox.Bottom + 8, StatusBox.Width, 16 + lines.Length * 17);
+        Renderer.FillRect(HudPanel, box);
+        for (var i = 0; i < lines.Length; i++) Renderer.Text(lines[i], 8f, Color.White, box.X + 12, box.Y + 8 + i * 17);
+    }
+
+    private void DrawMessages(float height)
+    {
         var messageY = height - 150f;
         foreach (var (text, _) in _messages.Where(m => Environment.TickCount64 - m.At < 4000).TakeLast(4).Reverse())
         {
